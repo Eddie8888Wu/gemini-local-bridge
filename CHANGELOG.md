@@ -4,6 +4,23 @@ All notable changes to **Gemini Local Master Hub** are documented in this file.
 
 ---
 
+## [2.11.3] - 2026-12-21
+
+### Deep Adversarial Audit Closure: DevTools Tab Ownership, Relative-Symlink Move Guard, Win32 Exact Window Matching, Deep Sensitive Guards & Fail-Closed Client Roots (`96/96` Tests)
+- **Chrome DevTools Multi-Client Isolation (`hub/devtools-bridge.mjs`)**:
+  - Scoped legacy `pageIdx` handling strictly to `select_page` / `close_page` (eliminating pagination `pageIdx` collisions in `list_network_requests`, `list_console_messages`, and `get_css_styles`), validated non-negative integer `pageId` values, and enforced bound-tab resolution + cleanup on `close_page` without explicit `pageId`.
+  - Prevented phantom tab ownership locking under default `--no-page-id-routing` mode by stripping/ignoring `pageId` on page-scoped tools when routing is inactive, and bypassed active-tab pre-switch refusals when `pageIdRouting=true` receives an explicit valid unowned `pageId`.
+- **Filesystem Sandbox, Sensitive Path Guard & Per-Client Isolation (`hub/local-tools.mjs`, `hub/server.mjs`, `hub/tools/agent-task-tools.mjs`, `hub/tools/system-tools.mjs`, `hub/admin-console.mjs`, `hub/lib/openapi-bridge.mjs`)**:
+  - Hardened `fs_manage(move/copy/delete)` with root symlink/Junction traversal, cycle tracking (`visitedDirs`), and post-destination target resolution (`verifySymlinkPostDestination`) so moving a relative symlink to a shallower directory can never escape `allowedRoots` or `SensitivePathGuard`.
+  - Upgraded `local_memory`, `canClientAccessSharedMemory()`, `project_bootstrap`, and `read_conversation_transcript` to enforce full symlink & Windows 8.3 short-path canonicalization (`resolvePathWithSecurity`) even under `allowAllPaths: true`, and gated `project_bootstrap` / `_sharedMemorySync` by `local_memory` tool-group & `allowedRoots` permissions.
+  - Enforced fail-closed semantics for explicit `clientPaths.<id>.allowedRoots: []` (denying all paths instead of falling back to global roots) while keeping Admin Console blank input mapped to `null` (inherit global) and supporting `none` for explicit deny-all; added `strictBuiltInPaths` and `allowBuiltInMcpScan` to `/api/state`, `/api/policy`, `validatePolicyPatch`, and `hub/config.example.json`; sandboxed `manage_process(safe_cleanup)` script paths via `resolvePathSafe`.
+- **Win32 Desktop, Vision, Worker Stability, `ask-gemini-mcp` v0.2.4 & Packaging (`hub/tools/desktop-tools.mjs`, `hub/win32-desktop.ps1`, `hub/ask-gemini-mcp.mjs`, `Dockerfile`)**:
+  - Added Win32 `list-windows` no-screenshot fallback for `desktop_get_window_state(include_screenshot=false)` with strict `window_id` exact matching (no `windows[0]` fallback when target window is closed) and cross-PID child-window lookup matching `ResolveHwnd`.
+  - Blocked live-screen clicking when static `imagePath` is passed to `desktop_ocr_find` and `vision_inspect`, returning an explicit `clickSkippedReason`; fixed single-element PowerShell array unwrapping in `win32-desktop.ps1` and malformed/null-id worker frame fast-fail in `server.mjs`.
+  - Hardened `ask-gemini-mcp` (`v0.2.4`) `isDirAllowedByHubConfig` to fail closed on `allowedRoots: []`, included all 3 `.ps1` helpers in `Dockerfile`, normalized repository EOLs per `.gitattributes`, and added comprehensive regression tests (`tests/v2113-audit-regression.test.mjs`, `96/96` passing).
+
+---
+
 ## [2.11.2] - 2026-12-19
 
 ### Cross-Agent Deep Audit & Performance Hardening: Persistent Win32 Worker, Sensitive Delete/Symlink Guards, DevTools Tab Isolation & 86/86 Tests

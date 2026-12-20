@@ -83,7 +83,7 @@ import {
 
 const IS_WIN = process.platform === "win32";
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
-let HUB_VERSION = "2.11.2";
+let HUB_VERSION = "2.11.3";
 try {
   const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8").replace(/^\uFEFF/, ""));
   if (pkgJson?.version) HUB_VERSION = String(pkgJson.version);
@@ -267,7 +267,16 @@ function ensureWin32DesktopWorker() {
         w.buffer = w.buffer.slice(nlIdx + 1);
         if (!line) continue;
         let msg;
-        try { msg = JSON.parse(line); } catch { continue; }
+        try {
+          msg = JSON.parse(line);
+        } catch {
+          if (w.ready && w.pending.size === 1) {
+            failAll(`win32-desktop worker emitted malformed JSON frame: ${line.slice(0, 200)}`);
+            try { killProcessTreeBestEffort(child?.pid, child); } catch {}
+            return;
+          }
+          continue;
+        }
         if (!w.ready && msg.ready) {
           w.ready = true;
           if (!settled) {
@@ -285,6 +294,12 @@ function ensureWin32DesktopWorker() {
           resetWin32WorkerIdleTimer(w);
           if (msg.ok) p.resolve(msg.result);
           else p.reject(new Error(msg.error || "win32-desktop worker action failed"));
+        } else if (w.ready && msg && msg.ok === false && w.pending.size === 1) {
+          const [[soleId, p]] = [...w.pending.entries()];
+          w.pending.delete(soleId);
+          clearTimeout(p.timer);
+          resetWin32WorkerIdleTimer(w);
+          p.reject(new Error(msg.error || "win32-desktop worker protocol error"));
         }
       }
     });
@@ -921,10 +936,23 @@ function audit(tool, detail, meta = {}) {
 function resolvePathSafe(targetPath) {
   syncConfigFromDiskIfChanged();
   const callStore = mcpCallContext.getStore();
-  const hasClientRoots = Array.isArray(callStore?.allowedRoots) && callStore.allowedRoots.length > 0;
+  const hasClientRoots = Array.isArray(callStore?.allowedRoots);
   return resolvePathWithSecurity(targetPath, {
     allowAllPaths: hasClientRoots ? false : Boolean(config.allowAllPaths),
     allowedRoots: hasClientRoots ? callStore.allowedRoots : (Array.isArray(config.allowedRoots) ? config.allowedRoots : []),
+    sensitivePathGuard: config.sensitivePathGuard !== false,
+    userHome: USER_HOME,
+    dataDir: DATA_DIR,
+    blockedPaths: Array.isArray(config.blockedPaths) ? config.blockedPaths : [],
+    allowedSensitivePaths: Array.isArray(config.allowedSensitivePaths) ? config.allowedSensitivePaths : []
+  });
+}
+
+function assertPathNotSensitiveSafe(targetPath) {
+  syncConfigFromDiskIfChanged();
+  return resolvePathWithSecurity(targetPath, {
+    allowAllPaths: true,
+    allowedRoots: [],
     sensitivePathGuard: config.sensitivePathGuard !== false,
     userHome: USER_HOME,
     dataDir: DATA_DIR,
@@ -947,13 +975,28 @@ function isSensitivePathSafe(targetPath) {
       allowedSensitivePaths: Array.isArray(config.allowedSensitivePaths) ? config.allowedSensitivePaths : []
     });
   }
-  return cachedSensitiveMatcher(targetPath).blocked;
+  if (cachedSensitiveMatcher(targetPath).blocked) return true;
+  const raw = String(targetPath || "");
+  let needsDeepCheck = IS_WIN && (/~\d+(?:[\\/.]|$)/.test(raw) || /^[\\/]{2}[?.][\\/]/.test(raw));
+  if (!needsDeepCheck && raw) {
+    try {
+      if (fs.lstatSync(raw).isSymbolicLink()) needsDeepCheck = true;
+    } catch {}
+  }
+  if (needsDeepCheck) {
+    try {
+      assertPathNotSensitiveSafe(raw);
+    } catch {
+      return true;
+    }
+  }
+  return false;
 }
 
 function hasRestrictedClientRoots({ sensitiveScan = false, workspacePath = false } = {}) {
   syncConfigFromDiskIfChanged();
   const cs = mcpCallContext.getStore();
-  if (Array.isArray(cs?.allowedRoots) && cs.allowedRoots.length > 0) return true;
+  if (Array.isArray(cs?.allowedRoots)) return true;
   if (config.allowAllPaths) return false;
   if (workspacePath || config.strictBuiltInPaths === true) return true;
   const cid = String(cs?.clientId || "");
@@ -967,8 +1010,8 @@ function hasRestrictedClientRoots({ sensitiveScan = false, workspacePath = false
 function getEffectiveDefaultWorkspace() {
   syncConfigFromDiskIfChanged();
   const cs = mcpCallContext.getStore();
-  if (Array.isArray(cs?.allowedRoots) && cs.allowedRoots.length > 0) {
-    return cs.allowedRoots[0];
+  if (Array.isArray(cs?.allowedRoots)) {
+    return cs.allowedRoots.length > 0 ? cs.allowedRoots[0] : "";
   }
   return getDefaultWorkspace();
 }
@@ -976,8 +1019,8 @@ function getEffectiveDefaultWorkspace() {
 function getEffectiveDefaultCwd() {
   syncConfigFromDiskIfChanged();
   const cs = mcpCallContext.getStore();
-  if (Array.isArray(cs?.allowedRoots) && cs.allowedRoots.length > 0) {
-    return cs.allowedRoots[0];
+  if (Array.isArray(cs?.allowedRoots)) {
+    return cs.allowedRoots.length > 0 ? cs.allowedRoots[0] : "";
   }
   return getDefaultCwd();
 }
@@ -3180,6 +3223,7 @@ function createMcpServer(requestContext = {}) {
     audit,
     resolvePathSafe,
     isSensitivePathSafe,
+    assertPathNotSensitiveSafe,
     hasRestrictedClientRoots,
     redactText: (s) => redactSecrets(s, { enabled: config.secretShield !== false }).text,
     getEffectiveDefaultCwd,
@@ -4259,6 +4303,28 @@ function createMcpServer(requestContext = {}) {
     }
   );
 
+  function canClientAccessSharedMemory() {
+    if (!isToolAllowedForRequest("local_memory")) return false;
+    const { memoryPath, sidecarPath, handoffPath } = getMemoryPaths();
+    try {
+      if (hasRestrictedClientRoots()) {
+        resolvePathSafe(memoryPath);
+        resolvePathSafe(sidecarPath);
+        resolvePathSafe(handoffPath);
+      } else {
+        assertPathNotSensitiveSafe(memoryPath);
+        assertPathNotSensitiveSafe(sidecarPath);
+        assertPathNotSensitiveSafe(handoffPath);
+      }
+    } catch {
+      return false;
+    }
+    if (isSensitivePathSafe(memoryPath) || isSensitivePathSafe(sidecarPath) || isSensitivePathSafe(handoffPath)) {
+      return false;
+    }
+    return true;
+  }
+
   // 46. One-shot project context bootstrap (dir + git + package.json + docs + MEMORY hits)
   server.tool(
     "project_bootstrap",
@@ -4271,11 +4337,18 @@ function createMcpServer(requestContext = {}) {
       const resolved = resolvePathSafe(projectDir);
       audit("project_bootstrap", { resolved });
       try {
-        const homeDir = process.env.USERPROFILE || process.env.HOME || "";
-        const defaultMemDir = path.join(homeDir, ".gemini", "config", "plugins", "agy-memory", "memory");
-        const memoryPath = config.memoryFilePath || path.join(defaultMemDir, "MEMORY.md");
-        const sidecarPath = path.join(path.dirname(memoryPath), "MEMORY.gemini.md");
-        const res = await projectBootstrapSafe(resolved, { memoryPath, sidecarPath, maxChars, resolvePathSafe, isSensitivePath: isSensitivePathSafe });
+        const allowMem = canClientAccessSharedMemory();
+        const { memoryPath, sidecarPath } = allowMem ? getMemoryPaths() : { memoryPath: "", sidecarPath: "" };
+        const isSensitiveDeep = (p) => {
+          if (isSensitivePathSafe(p)) return true;
+          try {
+            assertPathNotSensitiveSafe(p);
+            return false;
+          } catch {
+            return true;
+          }
+        };
+        const res = await projectBootstrapSafe(resolved, { memoryPath, sidecarPath, maxChars, resolvePathSafe, isSensitivePath: isSensitiveDeep });
         if (updateState.updateAvailable) {
           res.updateNotice = `New Gemini Local Master Hub v${updateState.latest} is available (current v${HUB_VERSION}). Update via 'git pull' or ${updateState.releaseUrl}`;
         }
@@ -4407,7 +4480,7 @@ function createMcpServer(requestContext = {}) {
           clientId: requestClientId,
           principal: requestPrincipal,
           callId,
-          allowedRoots: Array.isArray(requestPolicyOverrides.allowedRoots) && requestPolicyOverrides.allowedRoots.length
+          allowedRoots: Array.isArray(requestPolicyOverrides.allowedRoots)
             ? requestPolicyOverrides.allowedRoots
             : null
         };
@@ -4504,7 +4577,8 @@ function createMcpServer(requestContext = {}) {
           }
         }
 
-        if (config.sharedMemorySync !== false) {
+        const allowSharedMemoryForCall = config.sharedMemorySync !== false && mcpCallContext.run(callCtx, () => canClientAccessSharedMemory());
+        if (allowSharedMemoryForCall) {
           try {
             const actionLower = String(toolArgs?.action || "").toLowerCase();
             if (!result?.isError) {
@@ -4733,7 +4807,7 @@ function resolveAuthorizedClient(req, pathname) {
                   ...(entry.pauseWrites !== undefined ? { pauseWrites: Boolean(entry.pauseWrites) } : {}),
                   ...(Array.isArray(entry.enabledToolGroups) ? { enabledToolGroups: entry.enabledToolGroups } : {}),
                   ...(Array.isArray(entry.enabledTools) ? { enabledTools: entry.enabledTools } : {}),
-                  ...(Array.isArray(entry.allowedRoots) && entry.allowedRoots.length ? { allowedRoots: entry.allowedRoots } : {})
+                  ...(Array.isArray(entry.allowedRoots) ? { allowedRoots: entry.allowedRoots } : {})
                 }
               : {}
           };
@@ -5285,7 +5359,7 @@ if (IS_STDIO_MODE) {
             disableShell: Boolean(isObj && entry.disableShell),
             enabledToolGroups: (isObj && Array.isArray(entry.enabledToolGroups)) ? entry.enabledToolGroups : null,
             enabledTools: (isObj && Array.isArray(entry.enabledTools)) ? entry.enabledTools : null,
-            allowedRoots: (isObj && Array.isArray(entry.allowedRoots)) ? entry.allowedRoots : [],
+            allowedRoots: (isObj && Array.isArray(entry.allowedRoots)) ? entry.allowedRoots : null,
             expiresAt: (isObj && entry.expiresAt) || null,
             expired,
             policyEpoch: (isObj && Number(entry.policyEpoch)) || 1
@@ -5355,10 +5429,12 @@ if (IS_STDIO_MODE) {
           }
         }
         if (patch.allowedRoots !== undefined) {
-          if (patch.allowedRoots === null || (Array.isArray(patch.allowedRoots) && patch.allowedRoots.length === 0)) {
+          if (patch.allowedRoots === null) {
             delete baseObj.allowedRoots;
           } else if (!Array.isArray(patch.allowedRoots)) {
-            return { ok: false, error: "allowedRoots must be an array of absolute paths" };
+            return { ok: false, error: "allowedRoots must be an array of absolute paths or null" };
+          } else if (patch.allowedRoots.length === 0) {
+            baseObj.allowedRoots = [];
           } else {
             const cleanedRoots = [];
             for (const item of patch.allowedRoots) {
@@ -5371,8 +5447,7 @@ if (IS_STDIO_MODE) {
               }
               if (!cleanedRoots.includes(trimmed)) cleanedRoots.push(trimmed);
             }
-            if (cleanedRoots.length === 0) delete baseObj.allowedRoots;
-            else baseObj.allowedRoots = cleanedRoots;
+            baseObj.allowedRoots = cleanedRoots;
           }
         }
         if (patch.expiresAt !== undefined) {
@@ -5414,15 +5489,19 @@ if (IS_STDIO_MODE) {
           pauseWrites: Boolean(opts.pauseWrites),
           policyEpoch: 1
         };
-        if (Array.isArray(opts.allowedRoots) && opts.allowedRoots.length > 0) {
-          const cleaned = [];
-          for (const r of opts.allowedRoots) {
-            const s = String(r || "").trim();
-            if (!s) continue;
-            if (!path.isAbsolute(s)) return { ok: false, error: `allowedRoots entry must be an absolute path: "${s}"` };
-            if (!cleaned.includes(s)) cleaned.push(s);
+        if (Array.isArray(opts.allowedRoots)) {
+          if (opts.allowedRoots.length === 0) {
+            entry.allowedRoots = [];
+          } else {
+            const cleaned = [];
+            for (const r of opts.allowedRoots) {
+              const s = String(r || "").trim();
+              if (!s) continue;
+              if (!path.isAbsolute(s)) return { ok: false, error: `allowedRoots entry must be an absolute path: "${s}"` };
+              if (!cleaned.includes(s)) cleaned.push(s);
+            }
+            if (cleaned.length) entry.allowedRoots = cleaned;
           }
-          if (cleaned.length) entry.allowedRoots = cleaned;
         }
         raw[id] = entry;
         updateConfigLive({ clientPaths: raw });

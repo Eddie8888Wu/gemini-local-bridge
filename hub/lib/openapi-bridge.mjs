@@ -145,6 +145,8 @@ const BOOLEAN_POLICY_KEYS = [
   "secretShield",
   "sensitivePathGuard",
   "allowAllPaths",
+  "strictBuiltInPaths",
+  "allowBuiltInMcpScan",
   "requireBearerHeader",
   "disableUpdateCheck",
   "sharedMemorySync",
@@ -318,7 +320,7 @@ export function applyCorsHeaders(req, res, allowedOrigins = []) {
 export function buildOpenApiSpec({
   tools = [],
   serverUrl = "http://127.0.0.1:28790/mcp/rest",
-  version = "2.11.2",
+  version = "2.11.3",
   title = "Gemini Local Master Hub (OpenAPI Bridge)",
   maxOps = 30,
   authMode = "legacy",
