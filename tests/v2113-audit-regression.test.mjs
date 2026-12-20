@@ -465,9 +465,11 @@ test("v2.11.3 #7, #9, #10: win32 worker guard, ask-gemini fail-closed empty allo
   assert.match(srvSrc, /msg && msg\.ok === false && w\.pending\.size === 1/);
 
   // #9: ask-gemini-mcp isDirAllowedByHubConfig fails closed when allowAllPaths=false and allowedRoots=[]
-  assert.equal(isDirAllowedByHubConfig("D:\\projects\\demo", { allowAllPaths: false, allowedRoots: [] }), false);
-  assert.equal(isDirAllowedByHubConfig("D:\\projects\\demo", { allowAllPaths: true, allowedRoots: [] }), true);
-  assert.equal(isDirAllowedByHubConfig("D:\\projects\\demo", { allowAllPaths: false, allowedRoots: ["D:\\projects"] }), true);
+  const rootSample = path.join(os.tmpdir(), "gmh-projects-sample");
+  const childSample = path.join(rootSample, "demo");
+  assert.equal(isDirAllowedByHubConfig(childSample, { allowAllPaths: false, allowedRoots: [] }), false);
+  assert.equal(isDirAllowedByHubConfig(childSample, { allowAllPaths: true, allowedRoots: [] }), true);
+  assert.equal(isDirAllowedByHubConfig(childSample, { allowAllPaths: false, allowedRoots: [rootSample] }), true);
 
   // #10a: manage_process(action="safe_cleanup") enforces resolvePathSafe
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gmh-cleanup-guard-"));
