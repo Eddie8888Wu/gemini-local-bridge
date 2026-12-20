@@ -4,6 +4,14 @@ All notable changes to **Gemini Local Master Hub** are documented in this file.
 
 ---
 
+## [2.11.4] - 2026-12-21
+
+### Hotfix: Prevent Node 22.24+/24.x Windows Native Crash (`0xC0000409`) on Cyclic Symlink/Junction Copy (`96/96` Tests on Ubuntu + Windows)
+- **Cyclic Symlink/Junction Copy Guard (`hub/local-tools.mjs`)**: Detected directory symlink/NTFS junction cycles pointing to self or an ancestor during `verifyDirectoryTreeSafe` and cleanly rejected `fs_manage(action="copy")` (and `EXDEV` cross-device `fs.cpSync` fallbacks) with a descriptive error before invoking Node.js's native C++ `fs.cpSync`, preventing an uncatchable `STATUS_STACK_BUFFER_OVERRUN` (`0xC0000409`) crash on Windows Node v22.24+ / v24.x while keeping same-device `move` and `delete` cycle-safe.
+- **Cross-Platform CI Parity (`tests/v2113-audit-regression.test.mjs`)**: Replaced Windows-only sample paths with `path.join(os.tmpdir(), ...)` and verified all **96/96** tests pass on both Linux (`ubuntu-latest`) and Windows (Node 22 & Node 24).
+
+---
+
 ## [2.11.3] - 2026-12-21
 
 ### Deep Adversarial Audit Closure: DevTools Tab Ownership, Relative-Symlink Move Guard, Win32 Exact Window Matching, Deep Sensitive Guards & Fail-Closed Client Roots (`96/96` Tests)

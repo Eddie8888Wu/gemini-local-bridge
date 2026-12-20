@@ -1232,11 +1232,17 @@ export function fsManageSafe({
   const verifyDirectoryTreeSafe = (rootSrc, rootDst, opName) => {
     const isCaseInsens = process.platform === "win32" || process.platform === "darwin";
     const normKey = (p) => (isCaseInsens ? path.resolve(p).toLowerCase() : path.resolve(p));
+    const isSameOrAncestorKey = (ancestorKey, descendantKey) => {
+      if (descendantKey === ancestorKey) return true;
+      const pref = ancestorKey.endsWith(path.sep) ? ancestorKey : ancestorKey + path.sep;
+      return descendantKey.startsWith(pref);
+    };
     const canonReal = (p) => {
       return (process.platform === "win32" && typeof fs.realpathSync?.native === "function")
         ? fs.realpathSync.native(p)
         : fs.realpathSync(p);
     };
+    let cycleFound = null;
     const verifySymlinkPostDestination = (srcLinkPath, dstLinkPath) => {
       if (!dstLinkPath) return;
       let rawTarget;
@@ -1283,11 +1289,13 @@ export function fsManageSafe({
     }
     const MAX_VERIFY_ENTRIES = 50000;
     const visitedDirs = new Set();
-    try { visitedDirs.add(normKey(canonReal(walkRoot))); } catch { visitedDirs.add(normKey(walkRoot)); }
-    const stack = [[walkRoot, rootDst, rootIsSymlink]];
+    let rootRealKey;
+    try { rootRealKey = normKey(canonReal(walkRoot)); } catch { rootRealKey = normKey(walkRoot); }
+    visitedDirs.add(rootRealKey);
+    const stack = [[walkRoot, rootDst, rootIsSymlink, rootRealKey]];
     let visited = 0;
     while (stack.length > 0) {
-      const [curSrc, curDst, insideSymlink] = stack.pop();
+      const [curSrc, curDst, insideSymlink, curRealKey] = stack.pop();
       const entries = fs.readdirSync(curSrc, { withFileTypes: true });
       for (const e of entries) {
         visited++;
@@ -1315,9 +1323,12 @@ export function fsManageSafe({
             const realChild = canonReal(childSrc);
             if (fs.statSync(realChild).isDirectory()) {
               const k = normKey(realChild);
+              if (isSameOrAncestorKey(k, curRealKey) || isSameOrAncestorKey(k, rootRealKey)) {
+                if (!cycleFound) cycleFound = { link: childSrc, target: realChild };
+              }
               if (!visitedDirs.has(k)) {
                 visitedDirs.add(k);
-                stack.push([realChild, childDst, true]);
+                stack.push([realChild, childDst, true, k]);
               }
             }
           } catch {}
@@ -1326,15 +1337,16 @@ export function fsManageSafe({
           try { k = normKey(canonReal(childSrc)); } catch { k = normKey(childSrc); }
           if (!visitedDirs.has(k)) {
             visitedDirs.add(k);
-            stack.push([childSrc, childDst, insideSymlink]);
+            stack.push([childSrc, childDst, insideSymlink, k]);
           }
         }
       }
     }
+    return { cycleFound };
   };
 
   if (action === "delete") {
-    verifyDirectoryTreeSafe(src, null, "delete");
+    const deleteTreeInfo = verifyDirectoryTreeSafe(src, null, "delete");
     if (backupOnDelete && trashDir) {
       const isCaseInsensitive = process.platform === "win32" || process.platform === "darwin";
       const normCmp = (p) => (isCaseInsensitive ? p.toLowerCase() : p);
@@ -1355,6 +1367,9 @@ export function fsManageSafe({
         fs.renameSync(src, trashTarget);
       } catch (err) {
         if (err?.code === "EXDEV") {
+          if (deleteTreeInfo?.cycleFound) {
+            throw new Error(`Refusing cross-device backup-delete of directory containing cyclic symlink/junction "${deleteTreeInfo.cycleFound.link}" -> "${deleteTreeInfo.cycleFound.target}".`);
+          }
           try {
             fs.cpSync(src, trashTarget, { recursive: true });
             fs.rmSync(src, { recursive: true, force: true });
@@ -1385,7 +1400,7 @@ export function fsManageSafe({
     throw new Error(`Access denied (SensitivePathGuard): ${dstParentHit.reason}`);
   }
   // If copying/moving a directory, verify no descendant resolves to a sensitive path or escapes via symlink (fail-closed)
-  verifyDirectoryTreeSafe(src, dst, action);
+  const srcTreeInfo = verifyDirectoryTreeSafe(src, dst, action);
   const isCaseInsensitive = process.platform === "win32" || process.platform === "darwin";
   const samePathExact = src === dst;
   let samePathFolded = isCaseInsensitive ? src.toLowerCase() === dst.toLowerCase() : samePathExact;
@@ -1426,6 +1441,9 @@ export function fsManageSafe({
     if (samePathFolded) {
       throw new Error(`Cannot copy a file onto itself: ${src}`);
     }
+    if (srcTreeInfo?.cycleFound) {
+      throw new Error(`Refusing recursive copy: directory contains cyclic symlink/junction "${srcTreeInfo.cycleFound.link}" -> "${srcTreeInfo.cycleFound.target}".`);
+    }
     fs.cpSync(src, dst, { recursive: true, force: overwrite });
     return { ok: true, action, source: src, destination: dst };
   }
@@ -1443,6 +1461,9 @@ export function fsManageSafe({
         fs.renameSync(src, dst);
       } catch (err) {
         if (err?.code === "EXDEV") {
+          if (srcTreeInfo?.cycleFound) {
+            throw new Error(`Refusing cross-device move: directory contains cyclic symlink/junction "${srcTreeInfo.cycleFound.link}" -> "${srcTreeInfo.cycleFound.target}".`);
+          }
           // Stage copy onto destination device first so a midway EXDEV copy error never leaves dst corrupted
           stageDst = `${dst}.hub_move_stage_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
           fs.cpSync(src, stageDst, { recursive: true, force: true });

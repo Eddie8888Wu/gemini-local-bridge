@@ -182,10 +182,16 @@ test("v2.11.3 #2: fsManageSafe verifyDirectoryTreeSafe traverses directory symli
       /outside allowedRoots|Access denied/i
     );
 
-    // Symlink cycle inside clean directory must NOT infinite-loop during verification
+    // Symlink cycle inside clean directory must NOT infinite-loop during verification:
+    // copy rejects cyclic symlink/junction cleanly (avoiding Node 22.24+/24.x Windows C++ cpSync crash), while same-device move succeeds safely
     const cleanDst = path.join(allowed, "cycle_copy");
-    const res = fsManageSafe({ action: "copy", sourcePath: cycleDir, destPath: cleanDst, resolvePathSafe, assertNotSensitiveParent });
-    assert.equal(res.ok, true);
+    assert.throws(
+      () => fsManageSafe({ action: "copy", sourcePath: cycleDir, destPath: cleanDst, resolvePathSafe, assertNotSensitiveParent }),
+      /cyclic symlink\/junction/i
+    );
+    const movedCycleDst = path.join(allowed, "cycle_moved");
+    const moveRes = fsManageSafe({ action: "move", sourcePath: cycleDir, destPath: movedCycleDst, resolvePathSafe, assertNotSensitiveParent });
+    assert.equal(moveRes.ok, true);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

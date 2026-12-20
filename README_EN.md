@@ -55,11 +55,11 @@
 > | 4 | `TRY1H-DCF3EB-EF8670` | 9 | `TRY1H-FB0E1E-664877` |
 > | 5 | `TRY1H-C0100C-F105E2` | 10 | `TRY1H-7F6C9E-2184F0` |
 
-> **Give Gemini Web, Desktop, and Mobile real hands and eyes on your local computer (`v2.11.3`, 53 tools across 9 groups + `ask-gemini-mcp` reverse bridge) — with a Mission Control desktop console (auto-opens on first client connect), live execution radar, per-module health matrix, edit auto-rollback, persistent UTF-8 terminals, multi-step pipelines, Chrome & desktop control, and local CLI agent dispatch.**
+> **Give Gemini Web, Desktop, and Mobile real hands and eyes on your local computer (`v2.11.4`, 53 tools across 9 groups + `ask-gemini-mcp` reverse bridge) — with a Mission Control desktop console (auto-opens on first client connect), live execution radar, per-module health matrix, edit auto-rollback, persistent UTF-8 terminals, multi-step pipelines, Chrome & desktop control, and local CLI agent dispatch.**
 
 Out of the box, Gemini Web and Desktop stay trapped in the cloud — they cannot touch files on your disk, keep a terminal alive, run multi-step local tasks, inspect browser console errors, click desktop software, or coordinate the local coding agents already installed on your PC.
 
-**Gemini Local Master Hub (`v2.11.3`)** runs natively on **Windows, macOS, and Linux** and connects **Gemini** (plus any other cloud AI you use) to **53 local tools across 9 toggleable groups** over **Streamable HTTP MCP**, a built-in **OpenAPI 3.1 REST facade** (`/openapi.json`), or local **`--stdio`** — with free permanent HTTPS via **Tailscale Funnel**, **Cloudflare Tunnel**, or **`ngrok`**, a built-in **`ask-gemini-mcp`** reverse-delegation bridge, and a redesigned **Mission Control Desktop Console (`http://127.0.0.1:28791`)** that stays strictly on localhost:
+**Gemini Local Master Hub (`v2.11.4`)** runs natively on **Windows, macOS, and Linux** and connects **Gemini** (plus any other cloud AI you use) to **53 local tools across 9 toggleable groups** over **Streamable HTTP MCP**, a built-in **OpenAPI 3.1 REST facade** (`/openapi.json`), or local **`--stdio`** — with free permanent HTTPS via **Tailscale Funnel**, **Cloudflare Tunnel**, or **`ngrok`**, a built-in **`ask-gemini-mcp`** reverse-delegation bridge, and a redesigned **Mission Control Desktop Console (`http://127.0.0.1:28791`)** that stays strictly on localhost:
 
 - **Code Like a Local IDE — With an Automatic Safety Net**: Batch-read files, scan code outlines, search across your whole repo, and edit multiple files atomically; when post-edit checks fail, **`rollbackOnFail`** automatically restores everything, and every edit saves a **Checkpoint** you can roll back in one click.
 - **One Turn Instead of Ten — Faster & Cheaper**: Chain 1–15 local tool steps in a single remote round-trip via **`run_pipeline`** (zero `vm`/`eval`, recursion-guarded) and keep stateful **UTF-8 interactive terminals/REPLs** (`PowerShell`, `Bash`, `Python`, `Node`) alive across turns without native `node-pty` compilation or garbled CJK output.
@@ -75,7 +75,7 @@ Out of the box, Gemini Web and Desktop stay trapped in the cloud — they cannot
 
 | Platform / Directory | Status & Rating | Highlights |
 | :--- | :--- | :--- |
-| **[Official MCP Registry](https://github.com/modelcontextprotocol/registry)** | **Officially Listed (`active`)** | Verified namespace `io.github.441777523/gemini-local-master-hub` auto-synced via GitHub OIDC to **`v2.11.3`** |
+| **[Official MCP Registry](https://github.com/modelcontextprotocol/registry)** | **Officially Listed (`active`)** | Verified namespace `io.github.441777523/gemini-local-master-hub` auto-synced via GitHub OIDC to **`v2.11.4`** |
 | **[mcprush](https://mcprush.com/to/gemini-local-master-hub-mcp?ref=badge)** | **Security `A`** | Top security grade **`A`** (`high access, no sign-in`) despite full local system automation scope |
 | **[Glama](https://glama.ai/mcp/servers/441777523/gemini-local-master-hub)** | **Claimed · License `A` · TDQS `B` (`3.2/5.0`)** | Container-inspected listing: License **`A`**, Completeness **`4/5`**, Naming **`4/5`**, Quality **`B`**, Maintenance **`B`** |
 | **[OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/441777523/gemini-local-master-hub)** | **Live Automated Supply-Chain Audit (CodeQL + Dependabot)** | **`10/10`** across `Vulnerabilities`, `SAST`, `Security-Policy`, `Token-Permissions`, `Dependency-Update-Tool`, `Binary-Artifacts`, `Dangerous-Workflow`, and `License` |
@@ -100,7 +100,10 @@ One local hub simultaneously serves all your cloud AI products — each with its
 
 ---
 
-## What's New in `v2.11.3` (Latest · Full Notes: [CHANGELOG.md](./CHANGELOG.md))
+## What's New in `v2.11.4` (Latest · Full Notes: [CHANGELOG.md](./CHANGELOG.md))
+- **Windows Node 22.24+/24.x Cyclic Symlink/Junction Crash Guard (`96/96` Tests Passing on Ubuntu + Windows)** — Detects cyclic directory symlinks/NTFS junctions pointing to self or an ancestor before invoking `fs.cpSync` (`fs_manage(copy)` and `EXDEV` cross-device fallbacks), returning a clean error instead of triggering Node.js's native C++ `STATUS_STACK_BUFFER_OVERRUN` (`0xC0000409`) process crash while keeping same-device `move` and `delete` cycle-safe.
+
+## What's New in `v2.11.3`
 - **Adversarial Audit Closure Across DevTools, Symlink Moves & Client Isolation (`96/96` Automated Tests)** — Scoped legacy `pageIdx` strictly to `select_page`/`close_page`, guarded `close_page` without `pageId`, stopped phantom tab locks in `--no-page-id-routing` mode, and fixed explicit unowned `pageId` refusals when `pageIdRouting=true`; added post-move target verification for relative symlinks (`fs_manage`), symlink/8.3 deep canonicalization for `local_memory`/`project_bootstrap`/`_sharedMemorySync` even under `allowAllPaths: true`, and fail-closed `clientPaths.<id>.allowedRoots: []` (with `none` support in Mission Control).
 - **Win32 Desktop, Vision & Packaging Reliability** — Added Win32 no-screenshot `desktop_get_window_state` fallback with strict exact `window_id` matching (no silent `windows[0]` fallback) and cross-PID child-window parity; blocked live-screen clicks on static `imagePath` in both `desktop_ocr_find` and `vision_inspect` with `clickSkippedReason`; fixed PowerShell single-element array unwrapping, malformed worker-frame fast-fail, `safe_cleanup` path sandboxing, `strictBuiltInPaths`/`allowBuiltInMcpScan` policy hot-reload, `ask-gemini-mcp` `v0.2.4` fail-closed empty `allowedRoots`, and `Dockerfile` `.ps1` packaging.
 
