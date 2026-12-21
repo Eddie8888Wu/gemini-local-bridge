@@ -83,7 +83,7 @@ import {
 
 const IS_WIN = process.platform === "win32";
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
-let HUB_VERSION = "2.11.4";
+let HUB_VERSION = "2.11.5";
 try {
   const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8").replace(/^\uFEFF/, ""));
   if (pkgJson?.version) HUB_VERSION = String(pkgJson.version);
@@ -5387,7 +5387,12 @@ if (IS_STDIO_MODE) {
         }
         const cur = raw[id];
         const baseObj = typeof cur === "string" ? { path: cur } : { ...(cur || {}) };
-        const wasReadonly = baseObj.securityProfile === "readonly";
+        const prevProfile = String(
+          baseObj.securityProfile
+            || (baseObj.readOnlyMode ? "readonly" : (baseObj.disableShell ? "standard" : "power"))
+        ).trim().toLowerCase();
+        const wasReadonly = prevProfile === "readonly";
+        const wasStandard = prevProfile === "standard";
         if (patch.pauseWrites !== undefined) baseObj.pauseWrites = Boolean(patch.pauseWrites);
         if (patch.readOnlyMode !== undefined) baseObj.readOnlyMode = Boolean(patch.readOnlyMode);
         if (patch.disableShell !== undefined) baseObj.disableShell = Boolean(patch.disableShell);
@@ -5400,11 +5405,18 @@ if (IS_STDIO_MODE) {
           if (sp === "readonly") {
             baseObj.readOnlyMode = true;
             baseObj.disableShell = true;
+          } else if (sp === "standard") {
+            if (wasReadonly && patch.readOnlyMode === undefined) {
+              baseObj.readOnlyMode = false;
+            }
+            if ((!wasStandard || baseObj.disableShell === undefined) && patch.disableShell === undefined) {
+              baseObj.disableShell = true;
+            }
           } else {
             if (wasReadonly && patch.readOnlyMode === undefined) {
               baseObj.readOnlyMode = false;
             }
-            if (wasReadonly && patch.disableShell === undefined) {
+            if ((wasReadonly || wasStandard) && patch.disableShell === undefined) {
               baseObj.disableShell = false;
             }
           }
@@ -5485,22 +5497,29 @@ if (IS_STDIO_MODE) {
           path: secretPath,
           securityProfile: sp,
           readOnlyMode: sp === "readonly" ? true : Boolean(opts.readOnlyMode),
-          disableShell: sp === "readonly" ? true : (sp === "standard" ? true : Boolean(opts.disableShell)),
+          disableShell: sp === "readonly" ? true : (sp === "standard" ? (opts.disableShell === undefined ? true : Boolean(opts.disableShell)) : Boolean(opts.disableShell)),
           pauseWrites: Boolean(opts.pauseWrites),
           policyEpoch: 1
         };
-        if (Array.isArray(opts.allowedRoots)) {
+        if (opts.allowedRoots !== undefined && opts.allowedRoots !== null) {
+          if (!Array.isArray(opts.allowedRoots)) {
+            return { ok: false, error: "allowedRoots must be an array of absolute paths or null" };
+          }
           if (opts.allowedRoots.length === 0) {
             entry.allowedRoots = [];
           } else {
             const cleaned = [];
             for (const r of opts.allowedRoots) {
-              const s = String(r || "").trim();
-              if (!s) continue;
-              if (!path.isAbsolute(s)) return { ok: false, error: `allowedRoots entry must be an absolute path: "${s}"` };
+              if (typeof r !== "string" || !r.trim()) {
+                return { ok: false, error: "allowedRoots entries must be non-empty strings" };
+              }
+              const s = r.trim();
+              if (!path.isAbsolute(s)) {
+                return { ok: false, error: `allowedRoots entry must be an absolute path: "${s}"` };
+              }
               if (!cleaned.includes(s)) cleaned.push(s);
             }
-            if (cleaned.length) entry.allowedRoots = cleaned;
+            entry.allowedRoots = cleaned;
           }
         }
         raw[id] = entry;

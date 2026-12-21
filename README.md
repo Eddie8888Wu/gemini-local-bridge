@@ -61,7 +61,7 @@
 
 平时用网页版或桌面版 **Gemini**，它只能隔着屏幕给你贴代码、出主意——碰不到你硬盘里的项目、跑不了终端和脚本、看不到网页报错、点不了桌面软件，也没法指挥你电脑里装的其他 AI 工具。
 
-**Gemini Local Master Hub（v2.11.4）** 原生支持 **Windows / macOS / Linux**，装在自己电脑上就能把 **53 个本地工具（9 大功能组）** 安全接进 Gemini，同时提供免费永久公网直连、**双向协同（支持 Antigravity 反向派单给本地 Gemini Desktop 省额度）**和**全新桌面级 Mission Control 可视控制面板**：
+**Gemini Local Master Hub（v2.11.5）** 原生支持 **Windows / macOS / Linux**，装在自己电脑上就能把 **53 个本地工具（9 大功能组）** 安全接进 Gemini，同时提供免费永久公网直连、**双向协同（支持 Antigravity 反向派单给本地 Gemini Desktop 省额度）**和**全新桌面级 Mission Control 可视控制面板**：
 
 - **像本机编程助手一样写代码、改完不怕翻车**：批量读文件、查代码结构、搜全项目、一次改多个文件；改完自动跑检查，一旦报错**自动恢复原状**，还支持在控制台点一下按钮整批回滚。
 - **一句顶十句，省时间也省对话额度**：支持**多步连跑**（一次指令连做「搜文件 → 读代码 → 改代码 → 跑测试」），减少公网来回等待；自带**不会断线的中文交互终端**（PowerShell / Bash / Python / Node），变量和上下文跨轮保留，彻底告别中文乱码。
@@ -90,7 +90,7 @@
 
 | 权威平台 / 榜单 | 收录与评级状态 | 实测亮点 |
 | :--- | :--- | :--- |
-| **[Official MCP Registry](https://github.com/modelcontextprotocol/registry)** | **官方总注册表已认证（`active`）** | 官方命名空间 `io.github.441777523/gemini-local-master-hub` 已通过 GitHub OIDC 自动同步至 **`v2.11.4`**，供全球 MCP 客户端与目录索引 |
+| **[Official MCP Registry](https://github.com/modelcontextprotocol/registry)** | **官方总注册表已认证（`active`）** | 官方命名空间 `io.github.441777523/gemini-local-master-hub` 已通过 GitHub OIDC 自动同步至 **`v2.11.5`**，供全球 MCP 客户端与目录索引 |
 | **[mcprush](https://mcprush.com/to/gemini-local-master-hub-mcp?ref=badge)** | **Security `A`**（最高安全等级） | 本地高权限系统操控类 MCP 仍通过安全审计获评 **`A`**，且支持本地免登录直用（`high access, no sign-in`） |
 | **[Glama](https://glama.ai/mcp/servers/441777523/gemini-local-master-hub)** | **作者认证（Claimed）· License `A` · TDQS `B` (`3.2/5.0`)** | 容器自动探测已通过：开源合规 **`A`**、功能完备度 **`4/5`**、命名规范性 **`4/5`**、质量 **`B`**、维护 **`B`** |
 | **[OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/441777523/gemini-local-master-hub)** | **实时动态安全评分（已接入 CodeQL SAST & Dependabot）** | `Vulnerabilities`、`SAST`、`Security-Policy`、`Token-Permissions`、`Dependency-Update-Tool`、`Binary-Artifacts`、`Dangerous-Workflow`、`License` 均获 **`10/10`** |
@@ -131,15 +131,16 @@
 5. **一眼看懂的本地控制台与全套安全防线**
    - **本机 Studio 控制台（`http://127.0.0.1:28791`）**：升级随机 Nonce CSP + Origin/CSRF 双守卫，内置可视化 **Permission Center** 多端权限中心、单工具 P95 延迟/错误率看板、9 大功能组开关、资源防抢锁管理与一键还原代码检查点；
    - **拼错工具名自动提醒**：AI 偶尔拼错工具名时自动提示最相近的正确名字，少走冤枉路；
-   - **多层防越狱**：严防相对/悬空软链接搬移逃逸、Junction、8.3 短路径、浏览器凭证目录删改、敏感文件旁车副本绕过目录白名单，显式空数组 `allowedRoots: []` 与拼错权限档位均严格 fail-closed，配有 **96/96** 自动化安全与功能回归测试守护。
+   - **多层防越狱**：严防相对/悬空软链接搬移逃逸、Junction、8.3 短路径、浏览器凭证目录删改、敏感文件旁车副本绕过目录白名单，显式空数组 `allowedRoots: []` 与拼错权限档位均严格 fail-closed，配有 **98/98** 自动化安全与功能回归测试守护。
 
 ---
 
-## 更新日志（已同步至 v2.11.4，完整记录见 [CHANGELOG.md](./CHANGELOG.md)）
+## 更新日志（已同步至 v2.11.5，完整记录见 [CHANGELOG.md](./CHANGELOG.md)）
 
 | 版本 | 新增 / 修复核心项 | 解决什么痛点 & 有什么作用 |
 | :--- | :--- | :--- |
-| **v2.11.4**（最新） | **Windows Node 22.24+/24.x 循环软链/Junction 崩溃防护（Ubuntu + Windows `96/96` 全绿）**：<br>在 `fs_manage(copy)` 及跨盘 `EXDEV` `fs.cpSync` 回退前主动检测指向自身或祖先目录的循环软链/Junction 并优雅报错，彻底阻断 Windows Node v22.24+/v24.x C++ `fs.cpSync` 进程级 `0xC0000409` 崩溃，同时保持同盘 `move`/`delete` 安全无死循环。 | 消除新版本 Node.js 在 Windows 下复制含循环 Junction 目录直接炸毁主进程的原生 DoS 崩溃风险。 |
+| **v2.11.5**（最新） | **权限中心档位切换一致性 + `createClientPath` Fail-Closed 校验 + `desktop_find_image` 跨平台守卫（`98/98` 全绿）**：<br>1. **权限档位全向切换闭环**：修复 `saveClientPermission` 在 `standard → power` 残留 `disableShell: true`、`power → standard` 未默认禁用 Shell 以及 `readonly → standard` 误清 `disableShell` 的逻辑缺口，同时保留同档位显式覆写；<br>2. **新建子客户端白名单防 Fail-Open**：`createClientPath` 与 `saveClientPermission` 校验对齐，拒绝纯空白/非字符串/非数组 `allowedRoots`，杜绝静默退回继承全局路径权限；<br>3. **跨平台纵深守卫**：为 `desktop_find_image` 补齐入口 `if (!IS_WIN)` 守卫，非 Windows 跳过截图与 PowerShell 直接返回友好提示，并新增端到端与单元回归测试。 | 消除多端权限中心档位升降级后 Shell 权限错位、新建子通道传入空白白名单意外放宽为全局权限，以及非 Windows 直接调用模板找图报错的问题。 |
+| **v2.11.4** | **Windows Node 22.24+/24.x 循环软链/Junction 崩溃防护（Ubuntu + Windows `96/96` 全绿）**：<br>在 `fs_manage(copy)` 及跨盘 `EXDEV` `fs.cpSync` 回退前主动检测指向自身或祖先目录的循环软链/Junction 并优雅报错，彻底阻断 Windows Node v22.24+/v24.x C++ `fs.cpSync` 进程级 `0xC0000409` 崩溃，同时保持同盘 `move`/`delete` 安全无死循环。 | 消除新版本 Node.js 在 Windows 下复制含循环 Junction 目录直接炸毁主进程的原生 DoS 崩溃风险。 |
 | **v2.11.3** | **全盘对抗复查 16 项边界彻底闭环（`96/96` 自动化测试全绿）**：<br>1. **DevTools 标签页隔离零死角**：分页 `pageIdx` 仅限 `select_page`/`close_page` 不再与网络/控制台分页碰撞；修补 `close_page` 缺参校验与清理、默认 `--no-page-id-routing` 下无主标签页“幽灵抢占”以及 `pageIdRouting=true` 显式无主 `pageId` 误拦；<br>2. **相对软链搬移防逃逸 + 深度敏感路径守卫 + 空数组 Fail-Closed**：`fs_manage(move)` 搬移目录/单文件时按目标目录深度重算相对软链落点防逃逸出沙箱；`local_memory`/`project_bootstrap`/`_sharedMemorySync`/`read_conversation_transcript` 在无 `allowedRoots` 限制模式下同步走 `realpathSync.native` 阻断软链与 8.3 短路径；显式 `clientPaths.<id>.allowedRoots: []` 严格 fail-closed（管理台留空继承、填 `none` 全禁）；补齐 `strictBuiltInPaths`/`allowBuiltInMcpScan` 热更新与 `safe_cleanup` 沙箱校验；<br>3. **Win32 免截图精准匹配与打包同步**：`desktop_get_window_state(include_screenshot=false)` 接入 Win32 精确 `window_id` 匹配（禁用 `windows[0]` 误回退，对齐跨 PID 子窗口）；`desktop_ocr_find` 与 `vision_inspect` 传入静态 `imagePath` 时安全跳过实屏点击并返回 `clickSkippedReason`；修复 `win32-desktop.ps1` 单元素解包与异常帧快失败；内置 `ask-gemini-mcp` 升级至 `v0.2.4`（空 `allowedRoots` fail-closed）且 `Dockerfile` 补全 `.ps1`。 | 彻底消除多端标签页抢占/误拦、相对软链搬移逃逸、关闭窗口误匹配、软链穿透记忆守卫及子客户端空目录白名单 fail-open 等全部深层边界。 |
 | **v2.11.2** | **跨端联合全量深审收口 + 持久 Win32 桌面加速（`86/86` 自动化测试全绿）**：<br>1. **删除/软链安全闭环与分级隔离**：`fs_manage(delete)` 补齐子目录递归敏感检查、`checkContainsSensitivePath` 纳入 Chrome/Edge/Brave/Firefox 凭证目录与 `realpathSync` 软链/Junction 解析；OAuth / 子客户端 / `mcp_hub(scan)` 严守 `allowedRoots` 同时保主入口跨端记忆与技能顺手可用；Secret Shield 不再误伤源码模板变量；控制台升级随机 Nonce CSP、`Origin` 守卫与全局工具组继承准确展示；OAuth 授权页桌面弹窗生效；<br>2. **Win32 桌面常驻引擎（~9ms 热响应）与坐标修复**：新增持久 NDJSON Win32 Worker；修复 OCR/找图/视觉 1:1 截图后桌面点击二次放大、大窗口缩略图点击坐标偏移及 `desktop_hotkey` 空格键丢失；<br>3. **DevTools / 终端 / OpenAPI / 视觉 / 读文件全面精修**：DevTools 默认页自动归属防抢占、兼容旧版 `<1.0` 与 `pageIdx`、关闭防竞态；`read_file` 补默认 32000 上限与截断真实行号防分页漏行；终端分页防跨块泄密并修正 `list` `unreadChars`；视觉备用网关兼容数组响应；`/openapi.json` 零域名隧道默认 `https://` 并识别 `ngrok.dev`；修正交接摘要字段、`uncaughtException` 清理子进程树及 `ask-gemini-mcp`/`verify.mjs` IPv6/工具组体检。 | 彻底堵住软链删浏览器目录、Win32 桌面点偏、分页漏行、DevTools 抢标签与控制台权限展示等全仓深层边界，并将原生桌面响应速度提升百倍。 |
 | **v2.11.1** | **两轮全量深度体检清零收口（`68/68` 自动化测试全绿）**：<br>1. **沙箱与单客户端隔离闭环**：`batch_search`/`project_diagnostics`/`project_bootstrap`/`system_inspect(dir_size)` 全面透传敏感路径守卫；`git_inspect`/`git_action(add/commit -a)` 补齐软链与敏感文件拦截；单客户端 `allowedRoots` 覆盖会话/技能读取与默认工作目录；面板新增可视化 **Permission Center** 且 0 分组勾选严格 fail-closed；`assertSafeRegex` 兼容 IPv4/IPv6 有界量词；<br>2. **`ask-gemini-mcp` v0.2.3 加固**：支持 npm 全局软链入口、`stdio` EOF 在途请求优雅排空、`allowedRoots` 回执目录自适应、170s 总时限控制与 `--result` 失败非零退出码；<br>3. **桌面/视觉/桥接与脚本完善**：Win32 降级补齐多屏 `VirtualScreen`、缩放坐标换算、`desktop_drag` 降级与截图定期清理；修复 JPEG `0xFF` 解析与 Linux/macOS 裁剪；`cua-bridge`/`devtools-bridge` 补齐握手超时与自愈；OAuth 2.1 原生识别 `ngrok` 域名；OpenAPI `dual` 补齐 `bearerAuth`；补齐 `.gitattributes` 防跨平台换行符污染。 | 彻底清零两轮交叉深审抓出的全部安全边界、跨平台细节与极端竞态隐患，开箱即稳。 |

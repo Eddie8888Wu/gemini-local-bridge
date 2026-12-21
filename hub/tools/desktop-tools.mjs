@@ -789,6 +789,13 @@ export function registerDesktopTools(server, ctx) {
       delivery_mode: z.enum(["background", "foreground"]).optional()
     },
     async ({ templatePath, pid, window_id, threshold, scales, click, delivery_mode }) => {
+      if (!IS_WIN) {
+        audit("desktop_find_image", { templatePath, pid, window_id, threshold, scales, click, unsupportedPlatform: process.platform });
+        return {
+          content: [{ type: "text", text: `[desktop_find_image] Local .NET C# template matching uses Windows System.Drawing / PowerShell and requires Windows 10/11. Not supported on ${process.platform}.` }],
+          isError: true
+        };
+      }
       const resolvedTemplate = resolveScreenshotOrPathSafe(templatePath);
       audit("desktop_find_image", { templatePath: resolvedTemplate, pid, window_id, threshold, scales, click });
       if (!fs.existsSync(resolvedTemplate)) {

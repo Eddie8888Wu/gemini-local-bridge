@@ -4,6 +4,16 @@ All notable changes to **Gemini Local Master Hub** are documented in this file.
 
 ---
 
+## [2.11.5] - 2026-12-21
+
+### Permission Center Profile Transitions, Fail-Closed `createClientPath` Roots & `desktop_find_image` OS Guard (`98/98` Tests)
+- **Per-Client `securityProfile` Transitions (`hub/server.mjs`)**: Fixed `saveClientPermission` to track both `wasReadonly` and `wasStandard` (with legacy profile inference) so upgrading `standard → power` cleanly resets `disableShell` to `false` (unless explicitly set), switching `power → standard` or `readonly → standard` applies `disableShell: true` by default (instead of leaving stale `false` or clearing `disableShell`), and staying within the same profile preserves explicit `disableShell` overrides; aligned `createClientPath` to honor explicit `opts.disableShell` on `standard` while defaulting to `true`.
+- **Fail-Closed `createClientPath` `allowedRoots` Validation (`hub/server.mjs`)**: Aligned `createClientPath` with `saveClientPermission` so non-array values (other than `null`/`undefined`) and arrays containing empty, whitespace-only, or non-string entries are rejected with HTTP 400 (`{ ok: false }`) instead of silently falling back to global `allowAllPaths` / `allowedRoots`, while explicit `[]` continues to fail closed.
+- **Cross-Platform Defense-in-Depth for `desktop_find_image` (`hub/tools/desktop-tools.mjs`)**: Added an upfront `if (!IS_WIN)` guard inside `desktop_find_image` matching `desktop_ocr_find` so direct `registerDesktopTools` invocations on macOS/Linux return a clear platform-capability error before resolving paths, capturing screenshots, or invoking PowerShell.
+- **Regression Suite (`tests/permission-and-desktop-guards.test.mjs`)**: Added end-to-end Admin Console API tests covering all profile transitions, fail-closed `createClientPath` inputs, Admin Console `select[data-client-profile]` UI listener verification, and non-Windows `desktop_find_image` fast-fail (`98/98` tests passing).
+
+---
+
 ## [2.11.4] - 2026-12-21
 
 ### Hotfix: Prevent Node 22.24+/24.x Windows Native Crash (`0xC0000409`) on Cyclic Symlink/Junction Copy (`96/96` Tests on Ubuntu + Windows)
