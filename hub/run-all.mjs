@@ -173,7 +173,7 @@ const cfBin = cfCandidates.find((p) => fs.existsSync(p)) || "cloudflared";
 const tsCandidates = IS_WIN
   ? ["C:\\Program Files\\Tailscale\\tailscale.exe", path.join(LOCAL_APPDATA, "Tailscale", "tailscale.exe")]
   : (IS_MAC
-    ? ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/opt/homebrew/bin/tailscale", "/usr/local/bin/tailscale"]
+    ? ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
     : ["/usr/bin/tailscale", "/usr/local/bin/tailscale"]);
 const tsBin = tsCandidates.find((p) => fs.existsSync(p)) || "tailscale";
 

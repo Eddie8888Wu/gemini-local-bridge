@@ -107,9 +107,9 @@ export async function runDoctor({ dataDir = process.cwd(), rootDir = dataDir } =
           path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "Tailscale", "tailscale.exe")
         ]
       : [
-          "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+          "/usr/local/bin/tailscale",
           "/opt/homebrew/bin/tailscale",
-          "/usr/local/bin/tailscale"
+          "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
         ])
   ]);
   const ngBin = checkBinary(["ngrok", "ngrok.exe"]);

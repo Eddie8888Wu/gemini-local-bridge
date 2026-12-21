@@ -19,7 +19,7 @@ MODE="${2:-}"
 if [ -z "${MODE}" ]; then
   if command -v tailscale >/dev/null 2>&1 && tailscale status >/dev/null 2>&1; then
     MODE="--tailscale"
-  elif [ -x "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ] && "/Applications/Tailscale.app/Contents/MacOS/Tailscale" status >/dev/null 2>&1; then
+  elif [ -x "/usr/local/bin/tailscale" ] && "/usr/local/bin/tailscale" status >/dev/null 2>&1; then
     MODE="--tailscale"
   else
     MODE="--quick"

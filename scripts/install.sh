@@ -121,8 +121,8 @@ echo "------------------------------------------------------------"
 TS_BIN=""
 if command -v tailscale >/dev/null 2>&1; then
   TS_BIN="tailscale"
-elif [ -x "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ]; then
-  TS_BIN="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+elif [ -x "/usr/local/bin/tailscale" ]; then
+  TS_BIN="/usr/local/bin/tailscale"
 fi
 if [ -n "${TS_BIN}" ] && "${TS_BIN}" status >/dev/null 2>&1; then
   echo "[OK] 检测到 Tailscale 已安装并登录。"
