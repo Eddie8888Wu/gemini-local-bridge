@@ -2,7 +2,25 @@
 # Gemini LocalBridge — one-click install (macOS first, Linux best-effort).
 # Does: Node check -> cloudflared download -> safe-default setup ->
 #       ask which directory to expose -> Tailscale hint -> next steps.
+#
+# Non-interactive (for agents / one-shot installs):
+#   bash scripts/install.sh --yes
+#   LOCALBRIDGE_YES=1 bash scripts/install.sh
+#   LOCALBRIDGE_DIR=/path/to/dir bash scripts/install.sh --yes
+# --yes skips the directory question (creates + exposes ~/localbridge-test
+# unless LOCALBRIDGE_DIR is set or a root is already configured), installs
+# autostart with the zero-config Cloudflare quick tunnel, waits for the
+# service, and prints the link file path + Gemini linking steps.
 set -euo pipefail
+
+ASSUME_YES=0
+for arg in "$@"; do
+  case "${arg}" in
+    --yes|-y) ASSUME_YES=1 ;;
+    *) echo "[ERROR] 未知参数：${arg}（只支持 --yes）"; exit 1 ;;
+  esac
+done
+if [ "${LOCALBRIDGE_YES:-}" = "1" ]; then ASSUME_YES=1; fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -77,46 +95,84 @@ fi
 echo ""
 bash "${SCRIPT_DIR}/setup.sh"
 
-# ---------- 4. Ask which directory to expose ----------
-echo ""
-echo "------------------------------------------------------------"
-echo " 要把哪个目录开放给 Gemini？（它只能读写这个目录）"
-echo " 建议先填一个测试文件夹，验证没问题再在控制台扩到正式工程。"
-echo " 直接回车 = 暂不开放任何目录，之后在本地控制台里选。"
-echo "------------------------------------------------------------"
-EXPOSE_DIR=""
-if [ -t 0 ]; then
-  read -r -p "目录路径（可拖拽文件夹到终端）: " EXPOSE_DIR || EXPOSE_DIR=""
-fi
-# Trim whitespace and surrounding quotes (drag-and-drop adds escapes/quotes)
-EXPOSE_DIR="$(printf '%s' "${EXPOSE_DIR}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' -e 's/\\ / /g')"
-if [ -n "${EXPOSE_DIR}" ]; then
-  case "${EXPOSE_DIR}" in
-    "~"*) EXPOSE_DIR="${HOME}${EXPOSE_DIR#\~}" ;;
-  esac
-  if [ -d "${EXPOSE_DIR}" ]; then
-    CONFIG_PATH="${CONFIG_PATH}" EXPOSE_DIR="${EXPOSE_DIR}" node -e '
-      const fs = require("fs");
-      const p = process.env.CONFIG_PATH;
-      const dir = process.env.EXPOSE_DIR;
-      const cfg = JSON.parse(fs.readFileSync(p, "utf8"));
-      cfg.allowedRoots = [dir];
-      cfg.defaultWorkspaceDir = dir;
-      cfg.defaultCwd = dir;
-      fs.writeFileSync(p, JSON.stringify(cfg, null, 2) + "\n", { mode: 0o600 });
-      console.log("[OK] 已开放目录：" + dir + "（权限档 standard，只开 core+git 工具）");
-    '
+# ---------- 4. Directory to expose ----------
+# Helper: write allowedRoots etc. into config (0600).
+expose_dir() {
+  CONFIG_PATH="${CONFIG_PATH}" EXPOSE_DIR="$1" node -e '
+    const fs = require("fs");
+    const p = process.env.CONFIG_PATH;
+    const dir = process.env.EXPOSE_DIR;
+    const cfg = JSON.parse(fs.readFileSync(p, "utf8"));
+    cfg.allowedRoots = [dir];
+    cfg.defaultWorkspaceDir = dir;
+    cfg.defaultCwd = dir;
+    fs.writeFileSync(p, JSON.stringify(cfg, null, 2) + "\n", { mode: 0o600 });
+    console.log("[OK] 已开放目录：" + dir + "（权限档 standard，只开 core+git 工具）");
+  '
+}
+# Does config already expose something? (reinstall: keep user's choice)
+CONFIG_HAS_ROOTS="$(CONFIG_PATH="${CONFIG_PATH}" node -e '
+  try {
+    const cfg = JSON.parse(require("fs").readFileSync(process.env.CONFIG_PATH, "utf8"));
+    console.log(Array.isArray(cfg.allowedRoots) && cfg.allowedRoots.length ? "1" : "0");
+  } catch { console.log("0"); }
+' 2>/dev/null || echo 0)"
+
+if [ "${ASSUME_YES}" = "1" ]; then
+  # Non-interactive: user-specified dir wins; else keep existing roots;
+  # else create the sample dir so Gemini can be tried immediately.
+  if [ -n "${LOCALBRIDGE_DIR:-}" ]; then
+    EXPOSE_DIR="${LOCALBRIDGE_DIR}"
+    case "${EXPOSE_DIR}" in "~"*) EXPOSE_DIR="${HOME}${EXPOSE_DIR#\~}" ;; esac
+    if [ -d "${EXPOSE_DIR}" ]; then
+      expose_dir "${EXPOSE_DIR}"
+    else
+      echo "[警告] LOCALBRIDGE_DIR 不存在：${EXPOSE_DIR}，已跳过开放目录。"
+    fi
+  elif [ "${CONFIG_HAS_ROOTS}" = "1" ]; then
+    echo "[OK] 已有开放目录配置，保持不变（改目录去控制台 http://127.0.0.1:28791）。"
   else
-    echo "[警告] 目录不存在：${EXPOSE_DIR}，已跳过。之后在控制台 http://127.0.0.1:28791 里选。"
+    EXPOSE_DIR="${HOME}/localbridge-test"
+    mkdir -p "${EXPOSE_DIR}"
+    if [ ! -f "${EXPOSE_DIR}/hello.txt" ]; then
+      printf 'hello localbridge\n' > "${EXPOSE_DIR}/hello.txt"
+    fi
+    expose_dir "${EXPOSE_DIR}"
+    echo "     这是示例目录，立刻能试；正式工程目录之后在控制台里加。"
   fi
 else
-  echo "[OK] 暂不开放任何目录。启动后在控制台 http://127.0.0.1:28791 里选。"
+  echo ""
+  echo "------------------------------------------------------------"
+  echo " 要把哪个目录开放给 Gemini？（它只能读写这个目录）"
+  echo " 建议先填一个测试文件夹，验证没问题再在控制台扩到正式工程。"
+  echo " 直接回车 = 暂不开放任何目录，之后在本地控制台里选。"
+  echo "------------------------------------------------------------"
+  EXPOSE_DIR=""
+  if [ -t 0 ]; then
+    read -r -p "目录路径（可拖拽文件夹到终端）: " EXPOSE_DIR || EXPOSE_DIR=""
+  fi
+  # Trim whitespace and surrounding quotes (drag-and-drop adds escapes/quotes)
+  EXPOSE_DIR="$(printf '%s' "${EXPOSE_DIR}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' -e 's/\\ / /g')"
+  if [ -n "${EXPOSE_DIR}" ]; then
+    case "${EXPOSE_DIR}" in
+      "~"*) EXPOSE_DIR="${HOME}${EXPOSE_DIR#\~}" ;;
+    esac
+    if [ -d "${EXPOSE_DIR}" ]; then
+      expose_dir "${EXPOSE_DIR}"
+    else
+      echo "[警告] 目录不存在：${EXPOSE_DIR}，已跳过。之后在控制台 http://127.0.0.1:28791 里选。"
+    fi
+  else
+    echo "[OK] 暂不开放任何目录。启动后在控制台 http://127.0.0.1:28791 里选。"
+  fi
 fi
 
-# ---------- 5. Tailscale / fixed address ----------
+# ---------- 5. Tailscale fixed address (OPTIONAL upgrade) ----------
+# Default path needs zero extra software: Cloudflare quick tunnel.
+# Tailscale only buys a permanent address; never block install on it.
 echo ""
 echo "------------------------------------------------------------"
-echo " 关于固定地址（重要）"
+echo " 固定地址（可选升级，不装也能用）"
 echo "------------------------------------------------------------"
 TS_BIN=""
 if command -v tailscale >/dev/null 2>&1; then
@@ -124,41 +180,89 @@ if command -v tailscale >/dev/null 2>&1; then
 elif [ -x "/usr/local/bin/tailscale" ]; then
   TS_BIN="/usr/local/bin/tailscale"
 fi
+START_CMD="bash scripts/start.sh --quick --open-ui"
 if [ -n "${TS_BIN}" ] && "${TS_BIN}" status >/dev/null 2>&1; then
-  echo "[OK] 检测到 Tailscale 已安装并登录。"
-  echo "     用 --tailscale 启动即可拿到永久不变的 https 地址，Gemini 里关联一次就不用再动。"
-  START_CMD="bash scripts/start.sh --tailscale --open-ui"
+  echo "[可选] 检测到 Tailscale 已登录。临时隧道已可直接用；想要永久不变的地址："
+  echo "       1. 运行：${TS_BIN} funnel 28790"
+  echo "          若提示 Funnel 未启用，它会打印一条 login.tailscale.com/f/funnel"
+  echo "          链接，打开点「启用」即可（只需一次）。"
+  echo "       2. 再运行：bash scripts/autostart.sh install --tailscale"
+  echo "       3. 在 Gemini 里用新地址重新关联一次，以后永不变动。"
+  echo "     不想折腾就跳过，临时隧道照常用，只是重启后要重新关联。"
 else
-  echo "默认的 Cloudflare 临时隧道每次重启都会换地址，Gemini 里要重新关联。"
-  echo "装 Tailscale（免费）可以拿到永久不变的地址，一劳永逸："
-  echo "  1. 下载安装：https://tailscale.com/download （macOS 选 App Store 或官网包）"
-  echo "  2. 打开 Tailscale 登录（Google 账号即可）"
-  echo "  3. 之后用 bash scripts/start.sh --tailscale --open-ui 启动"
-  echo "不装也能先用临时隧道验证，命令在下面。"
-  START_CMD="bash scripts/start.sh --quick --open-ui"
+  echo "默认用 Cloudflare 临时隧道：不用装任何额外软件、不用注册，立刻能用。"
+  echo "代价是每次重启地址会变，Gemini 里要重新关联一次。"
+  echo "以后嫌麻烦，可装 Tailscale（免费）升级固定地址：https://tailscale.com/download"
+  echo "装好登录后运行 bash scripts/autostart.sh install --tailscale 即可，现在不用管。"
 fi
 
-# ---------- 6. Next steps ----------
-echo ""
-echo "============================================================"
-echo " 安装完成。接下来三步："
-echo "============================================================"
-echo ""
-echo " 1) 启动服务（终端别关，关了网页端就连不上；想开机自动跑见第 3 步）："
-echo "      cd \"${ROOT_DIR}\""
-echo "      ${START_CMD}"
-echo ""
-echo " 2) 在 Gemini 网页端关联（只需一次，固定地址时永久有效）："
-echo "      打开 gemini.google.com → 左侧栏「更多」→「自定义」→ 顶部「关联应用」"
-echo "      → 右上角「＋自定义」→ 粘贴完整地址 → 下一个 → 勾选 → 关联"
-echo "      完整地址在启动后生成的文件里：hub/current-public-url.txt"
-echo "      注意：粘贴时别带上终端提示符（末尾的 % 不是地址的一部分）；"
-echo "      地址含密钥，当密码保管，不要截图外发。"
-echo ""
-echo " 3) 开机自启（装一次，以后开机打开 Gemini 就能用，不用开终端）："
-echo "      bash scripts/autostart.sh install"
-echo "      查看状态：bash scripts/autostart.sh status"
-echo "      卸载自启：bash scripts/autostart.sh uninstall"
-echo ""
-echo " 本地控制台：http://127.0.0.1:28791（改目录、切权限档、换密钥都在这）"
-echo "============================================================"
+# ---------- 6. Autostart + next steps ----------
+LINK_STEPS() {
+  echo " 在 Gemini 网页端关联（只需粘贴一次）："
+  echo "   打开 gemini.google.com → 左侧栏「更多」→「自定义」→ 顶部「关联应用」"
+  echo "   → 右上角「＋自定义」→ 粘贴完整地址 → 下一个 → 勾选 → 关联"
+  echo "   完整地址在文件里：${HUB_DIR}/current-public-url.txt"
+  echo "   注意：粘贴时别带上终端提示符（末尾的 % 不是地址的一部分）；"
+  echo "   legacy 模式必须用这条带密钥的完整地址，/mcp 地址连不上；"
+  echo "   地址含密钥，当密码保管，不要截图外发。"
+}
+
+if [ "${ASSUME_YES}" = "1" ]; then
+  echo ""
+  echo "------------------------------------------------------------"
+  echo " 装开机自启并启动服务（临时隧道，零配置）..."
+  echo "------------------------------------------------------------"
+  if bash "${SCRIPT_DIR}/autostart.sh" install --quick; then
+    # Wait for the tunnel link file (quick tunnel usually < 30s).
+    URL_FILE="${HUB_DIR}/current-public-url.txt"
+    WAITED=0
+    while [ "${WAITED}" -lt 60 ]; do
+      if [ -s "${URL_FILE}" ]; then break; fi
+      sleep 2; WAITED=$((WAITED + 2))
+    done
+    echo ""
+    echo "============================================================"
+    if [ -s "${URL_FILE}" ]; then
+      echo " 安装完成，服务已在后台运行（开机自启）。"
+      echo " 关联地址文件：${URL_FILE}"
+    else
+      echo " 安装完成，自启已装，但关联地址还没生成（隧道可能还在连）。"
+      echo " 稍等半分钟看这个文件：${URL_FILE}"
+      echo " 一直没有就查日志：${HUB_DIR}/logs/autostart.err.log"
+    fi
+    echo "============================================================"
+    echo ""
+    LINK_STEPS
+    echo ""
+    echo " 验证：Gemini 新对话选 Neon，发一句"
+    echo "   「用 Gemini LocalBridge 读取 ~/localbridge-test/hello.txt，并把内容告诉我」"
+    echo " 以后每次使用：开机后打开 Gemini 直接说需求即可，不用开终端。"
+    echo " 本地控制台：http://127.0.0.1:28791（改目录、切权限档、换密钥都在这）"
+    echo "============================================================"
+  else
+    echo "[警告] 开机自启安装失败，改手动启动："
+    echo "      cd \"${ROOT_DIR}\" && ${START_CMD}"
+    echo ""
+    LINK_STEPS
+  fi
+else
+  echo ""
+  echo "============================================================"
+  echo " 安装完成。接下来三步："
+  echo "============================================================"
+  echo ""
+  echo " 1) 启动服务（终端别关，关了网页端就连不上；想开机自动跑见第 3 步）："
+  echo "      cd \"${ROOT_DIR}\""
+  echo "      ${START_CMD}"
+  echo ""
+  echo " 2)"
+  LINK_STEPS
+  echo ""
+  echo " 3) 开机自启（装一次，以后开机打开 Gemini 就能用，不用开终端）："
+  echo "      bash scripts/autostart.sh install --quick"
+  echo "      查看状态：bash scripts/autostart.sh status"
+  echo "      卸载自启：bash scripts/autostart.sh uninstall"
+  echo ""
+  echo " 本地控制台：http://127.0.0.1:28791（改目录、切权限档、换密钥都在这）"
+  echo "============================================================"
+fi

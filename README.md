@@ -14,6 +14,35 @@ Gemini LocalBridge 在你的电脑上运行一个本地 MCP 服务，经你自�
 > 的 fork（二创），基于其 v2.11.5。感谢原作者 441777523 及贡献者。
 > 核心引擎、工具实现与安全机制来自上游；本 fork 的改动见 [NOTICE.md](NOTICE.md)。
 
+## 最简单装法（推荐）
+
+**让你的 agent 装**：把这句话发给你的 AI agent（Muse、Codex 等
+能操作你电脑的 agent 都行），它会自己装好，你只需最后在 Gemini 里
+粘贴一次关联地址：
+
+> 帮我安装 Gemini LocalBridge：https://github.com/Eddie8888Wu/gemini-local-bridge
+> 按仓库根目录 SKILL.md 的流程装，装好把关联地址和步骤发我。
+
+**自己一条命令装**（macOS / Linux，需 Node.js 20+）：
+
+```bash
+git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git ~/gemini-local-bridge && cd ~/gemini-local-bridge && bash scripts/install.sh --yes
+```
+
+非交互全自动：下载隧道工具、装依赖、安全默认配置、建示例目录
+`~/localbridge-test` 并授权、装开机自启、启动服务，最后打印关联
+地址文件路径和 Gemini 关联步骤。默认 Cloudflare 临时隧道，
+**不用装任何额外软件、不用注册**。之后开机打开 Gemini 就能用，
+不用开终端。
+
+**下载包装**：到仓库 [Releases](https://github.com/Eddie8888Wu/gemini-local-bridge/releases)
+下载最新版压缩包，解压后在目录里运行 `bash scripts/install.sh --yes`
+（或不带 `--yes` 交互式选目录）。
+
+装好后唯一要你亲手做的一步：在 Gemini 网页端
+「更多」→「自定义」→「关联应用」→「＋自定义」，粘贴
+`hub/current-public-url.txt` 里的完整地址（带密钥，当密码保管）。
+
 ## 与原版的区别：安全默认
 
 原版功能完整，但默认配置是全开的：最高权限档、整个 home 目录可读写、
@@ -55,13 +84,15 @@ bash scripts/install.sh
 一键安装自动完成：检查 Node、下载 cloudflared 隧道工具到仓库 `bin/`
 （不需要 Homebrew）、装依赖、生成安全默认配置（`standard` 档、只开
 core+git、默认不暴露任何目录）、询问你要开放的目录（可回车跳过，
-之后在控制台选）、检测 Tailscale 并给出固定地址指引，最后打印启动与
-关联步骤。Windows 仍用 `scripts/setup.ps1` 手动流程。
+之后在控制台选），最后打印启动与关联步骤。加 `--yes` 则全自动：
+跳过询问、建示例目录 `~/localbridge-test` 并授权、装开机自启、
+等服务起来后打印关联地址文件路径（见上「最简单装法」）。
+Windows 仍用 `scripts/setup.ps1` 手动流程。
 
 然后：
 
-1. **启动**：按脚本打印的命令启动（装了 Tailscale 用 `--tailscale`，
-   否则 `--quick` 临时隧道）。或直接装开机自启，见下节。
+1. **启动**：按脚本打印的命令启动（默认 `--quick` 临时隧道，零配置；
+   `--yes` 已自动装好自启则不用手动启动）。
 2. **接入 Gemini**（只需一次）：网页版 Gemini → 左侧栏「更多」→
    「自定义」→ 顶部「关联应用」→ 右上角「＋自定义」，粘贴
    `hub/current-public-url.txt` 里的**完整链接**（legacy 模式要用这条
@@ -81,17 +112,22 @@ bash scripts/autostart.sh uninstall   # 卸载自启并停服务
 ```
 
 装好后服务在后台自动运行，**每次使用只需开机后打开 Gemini**，
-不用再开终端手动启动。日志在 `hub/logs/`。自启默认隧道模式：
-装了 Tailscale 且已登录用固定地址，否则用 Cloudflare 临时隧道；
-也可指定 `bash scripts/autostart.sh install --tailscale`。
+不用再开终端手动启动。日志在 `hub/logs/`。自启默认走
+Cloudflare 临时隧道（零配置）；只有检测到 Tailscale 已登录且
+Funnel 已启用时才自动用固定地址，也可显式指定
+`bash scripts/autostart.sh install --tailscale`。
 
-## 固定地址（Tailscale，强烈推荐）
+## 固定地址（Tailscale，可选升级）
 
-Cloudflare 临时隧道每次重启都会换地址，Gemini 里要重新关联，
-只适合第一次验证。装 [Tailscale](https://tailscale.com/download)
-（免费）并登录后，用 `--tailscale` 启动可拿到永久不变的
-`*.ts.net` HTTPS 地址，Gemini 里关联一次就不用再动，
-配合开机自启就是长期稳定的用法。
+默认的 Cloudflare 临时隧道不用装任何额外软件、不用注册，
+开箱就能用；代价是每次重启地址会变，Gemini 里要重新关联一次。
+嫌麻烦再做这个可选升级：装 [Tailscale](https://tailscale.com/download)
+（免费）并登录，运行 `tailscale funnel 28790`，若提示 Funnel
+未启用，它会打印一条 `login.tailscale.com/f/funnel` 链接，
+打开点「启用」（只需一次），然后
+`bash scripts/autostart.sh install --tailscale`，即可拿到永久
+不变的 `*.ts.net` HTTPS 地址，Gemini 里重新关联一次，
+以后永不变动。不升级也完全能用。
 
 ## 权限三档
 

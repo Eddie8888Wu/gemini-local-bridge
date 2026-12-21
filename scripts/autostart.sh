@@ -15,14 +15,20 @@ OS="$(uname -s)"
 
 ACTION="${1:-status}"
 MODE="${2:-}"
-# Default tunnel: tailscale if installed+logged in, else cloudflare quick.
+# Default tunnel: zero-config Cloudflare quick, unless Tailscale is logged
+# in AND Funnel is already enabled (otherwise the tunnel would flap).
+# Fixed address stays an explicit opt-in: install --tailscale.
 if [ -z "${MODE}" ]; then
-  if command -v tailscale >/dev/null 2>&1 && tailscale status >/dev/null 2>&1; then
+  MODE="--quick"
+  TS_BIN=""
+  if command -v tailscale >/dev/null 2>&1; then
+    TS_BIN="tailscale"
+  elif [ -x "/usr/local/bin/tailscale" ]; then
+    TS_BIN="/usr/local/bin/tailscale"
+  fi
+  if [ -n "${TS_BIN}" ] && "${TS_BIN}" status >/dev/null 2>&1 \
+     && "${TS_BIN}" funnel status >/dev/null 2>&1; then
     MODE="--tailscale"
-  elif [ -x "/usr/local/bin/tailscale" ] && "/usr/local/bin/tailscale" status >/dev/null 2>&1; then
-    MODE="--tailscale"
-  else
-    MODE="--quick"
   fi
 fi
 case "${MODE}" in
@@ -81,8 +87,20 @@ mac_install() {
 </plist>
 EOF
   # Reload: bootout old (ignore failure), then bootstrap + kickstart.
+  # bootstrap occasionally fails with "5: Input/output error" right after
+  # bootout (seen on real hardware); retry up to 3 times, 2s apart.
   launchctl bootout "gui/$(id -u)/${LABEL}" >/dev/null 2>&1 || true
-  launchctl bootstrap "gui/$(id -u)" "${plist}"
+  local attempt=1
+  until launchctl bootstrap "gui/$(id -u)" "${plist}"; do
+    if [ "${attempt}" -ge 3 ]; then
+      echo "[ERROR] launchctl bootstrap 连续失败 3 次。自启文件已写好：${plist}"
+      echo "        可稍后重跑：bash scripts/autostart.sh install ${MODE}"
+      exit 1
+    fi
+    echo "[重试] launchctl bootstrap 失败，2 秒后第 $((attempt + 1)) 次尝试..."
+    attempt=$((attempt + 1))
+    sleep 2
+  done
   launchctl kickstart -k "gui/$(id -u)/${LABEL}" >/dev/null 2>&1 || true
   echo "[OK] 开机自启已安装（隧道模式 ${MODE}）。"
   echo "     以后开机自动运行，打开 Gemini 就能用，不用开终端。"
