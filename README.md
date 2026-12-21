@@ -42,33 +42,56 @@ OAuth 2.1 + 一次性 PIN、本地管理控制台、改码检查点回滚等。
 - **平台**：Windows / macOS / Linux，Node.js 20+。桌面控制在 macOS 上能力有限，
   以文件与 Git 工作流为主。
 
-## 最小权限安装
+## 一键安装（macOS / Linux）
 
-前置：Node.js 20+；公网隧道三选一（推荐 Tailscale，免费固定 HTTPS 地址）。
+前置只有 Node.js 20+（没有的话脚本会告诉你怎么装）。
 
 ```bash
 git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git
 cd gemini-local-bridge
-bash scripts/setup.sh        # macOS / Linux；Windows 用 scripts/setup.ps1
+bash scripts/install.sh
 ```
 
-安装脚本只做三件事：装依赖、生成带随机密钥的 `hub/config.json`（权限 0600）、
-探测本机装了哪些 AI CLI（不自动启用）。**生成的新配置默认不暴露任何目录。**
+一键安装自动完成：检查 Node、下载 cloudflared 隧道工具到仓库 `bin/`
+（不需要 Homebrew）、装依赖、生成安全默认配置（`standard` 档、只开
+core+git、默认不暴露任何目录）、询问你要开放的目录（可回车跳过，
+之后在控制台选）、检测 Tailscale 并给出固定地址指引，最后打印启动与
+关联步骤。Windows 仍用 `scripts/setup.ps1` 手动流程。
 
-然后按顺序来，顺序不要反：
+然后：
 
-1. **先指定目录**：编辑 `hub/config.json`，把 `allowedRoots` 改成你要开放的
-   项目目录（建议先用一个测试文件夹验证），`defaultWorkspaceDir` / `defaultCwd`
-   同步改。也可以启动后在本地控制台（`http://127.0.0.1:28791`）里选。
-2. **先本地启动确认**：`node hub/run-all.mjs --local --open-ui`，在控制台确认
-   权限档是 `standard`、工具组只有 core + git。
-3. **再开隧道**：`node hub/run-all.mjs --tailscale --open-ui`
-   （Cloudflare 临时隧道用 `--quick`、自有域名用 `--named`，ngrok 用 `--ngrok`）。
-4. **接入 Gemini**：网页版 Gemini → 设置 → 关联应用 → 添加自定义应用，
-   粘贴 `hub/current-public-url.txt` 里的完整链接。链接含密钥，当密码保管，
+1. **启动**：按脚本打印的命令启动（装了 Tailscale 用 `--tailscale`，
+   否则 `--quick` 临时隧道）。或直接装开机自启，见下节。
+2. **接入 Gemini**（只需一次）：网页版 Gemini → 左侧栏「更多」→
+   「自定义」→ 顶部「关联应用」→ 右上角「＋自定义」，粘贴
+   `hub/current-public-url.txt` 里的**完整链接**（legacy 模式要用这条
+   带密钥的地址，`/mcp` 地址连不上）。粘贴时别带上终端提示符
+   （末尾的 `%` 不是地址的一部分）。链接含密钥，当密码保管，
    不要截图外发；怀疑泄露就在控制台一键换锁。
-5. **验证**：让 Gemini 在测试目录里建一个小文件、改一处内容，确认无误后
-   再把 `allowedRoots` 扩到正式工程目录。
+3. **验证**：让 Gemini 在测试目录里读一个文件、建一个小文件，
+   确认无误后再把 `allowedRoots` 扩到正式工程目录。
+
+## 开机自启：以后不用开终端
+
+```bash
+bash scripts/autostart.sh install     # macOS launchd / Linux systemd user
+bash scripts/autostart.sh status      # 看自启与服务状态
+bash scripts/stop.sh                  # 停服务（自启保留，下次开机还会起）
+bash scripts/autostart.sh uninstall   # 卸载自启并停服务
+```
+
+装好后服务在后台自动运行，**每次使用只需开机后打开 Gemini**，
+不用再开终端手动启动。日志在 `hub/logs/`。自启默认隧道模式：
+装了 Tailscale 且已登录用固定地址，否则用 Cloudflare 临时隧道；
+也可指定 `bash scripts/autostart.sh install --tailscale`。
+
+## 固定地址（Tailscale，强烈推荐）
+
+Cloudflare 临时隧道每次重启都会换地址，Gemini 里要重新关联，
+只适合第一次验证。装 [Tailscale](https://tailscale.com/download)
+（免费）并登录后，用 `--tailscale` 启动可拿到永久不变的
+`*.ts.net` HTTPS 地址，Gemini 里关联一次就不用再动，
+配合开机自启就是长期稳定的用法。
 
 ## 权限三档
 

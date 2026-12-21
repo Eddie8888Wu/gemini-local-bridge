@@ -626,7 +626,7 @@ const oauth2 = createOAuth2Manager({
   onAudit: (tool, detail, meta) => {
     auditLogger.log(tool, detail, meta);
     if (!IS_STDIO_MODE && config.desktopNotifications !== false && (tool === "oauth_authorize_page" || tool === "oauth_token_issued")) {
-      notifyDesktop("Gemini Hub OAuth 2.1", `OAuth event: ${tool}`);
+      notifyDesktop("Gemini LocalBridge OAuth 2.1", `OAuth event: ${tool}`);
     }
   }
 });
@@ -640,7 +640,7 @@ function updateConfigLive(patch = {}) {
   config = merged;
   try { lastConfigMtimeMs = fs.statSync(CONFIG_PATH).mtimeMs; } catch {}
   if (!prevPause && Boolean(config.pauseWrites) && !IS_STDIO_MODE && config.desktopNotifications !== false) {
-    notifyDesktop("Gemini Hub — Writes Paused (423)", "Emergency pauseWrites enabled; remote mutations are blocked.");
+    notifyDesktop("Gemini LocalBridge — Writes Paused (423)", "Emergency pauseWrites enabled; remote mutations are blocked.");
   }
   if (BRIDGE_CONFIG_KEYS.some((k) => Object.prototype.hasOwnProperty.call(patch, k))) {
     reconfigureBridgesFromConfig(config, prevCfg);
@@ -3201,7 +3201,7 @@ function createMcpServer(requestContext = {}) {
     return true;
   };
   const server = new McpServer({
-    name: "gemini-local-master-hub",
+    name: "gemini-local-bridge",
     version: HUB_VERSION
   });
   const _origRegisterTool = server.tool.bind(server);
@@ -4644,7 +4644,7 @@ function createMcpServer(requestContext = {}) {
               clientUpdateNotifiedAt.set(requestClientId, Date.now());
               const st = getUpdateStatus();
               try { adminConsoleHandle?.notifyUpdateAvailable?.(st, requestClientId); } catch {}
-              const updNote = `[Gemini Hub 更新提醒] 发现新版本 v${st.latest}（当前 v${st.current}），已在本地控制面板弹出更新窗口（可选择「立即更新」或「暂不更新」）。发布页: ${st.releaseUrl}`;
+              const updNote = `[Gemini LocalBridge 更新提醒] 发现新版本 v${st.latest}（当前 v${st.current}），已在本地控制面板弹出更新窗口（可选择「立即更新」或「暂不更新」）。发布页: ${st.releaseUrl}`;
               if (Array.isArray(result?.content)) {
                 const firstIdx = result.content.findIndex((b) => b?.type === "text" && typeof b.text === "string");
                 if (firstIdx >= 0) {

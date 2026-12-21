@@ -288,7 +288,7 @@ function scheduleTunnelRestart(reason) {
 
 function startMcpServer() {
   if (shuttingDown) return;
-  console.log("[hub-daemon] Starting Local Master Hub MCP server...");
+  console.log("[hub-daemon] Starting Gemini LocalBridge MCP server...");
   const childEnv = TUNNEL_MODE_FROM_CLI
     ? { ...process.env, GEMINI_HUB_TUNNEL_MODE_OVERRIDE: TUNNEL_MODE }
     : process.env;
@@ -630,7 +630,7 @@ async function isHubAlreadyHealthy() {
     const res = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) });
     if (!res.ok) return false;
     const data = await res.json();
-    return Boolean(data?.ok && data?.service === "gemini-local-master-hub");
+    return Boolean(data?.ok && data?.service === "gemini-local-bridge");
   } catch {
     return false;
   }
@@ -663,7 +663,7 @@ process.on("unhandledRejection", (reason) => {
 });
 
 if (await isHubAlreadyHealthy()) {
-  console.log(`[hub-daemon] Healthy gemini-local-master-hub is already listening on 127.0.0.1:${port}. Skipping duplicate startup.`);
+  console.log(`[hub-daemon] Healthy gemini-local-bridge is already listening on 127.0.0.1:${port}. Skipping duplicate startup.`);
   if ((process.argv.includes("--open-ui") || process.argv.includes("--gui")) && !cfg.disableAdminConsole) {
     openBrowserUrl(`http://127.0.0.1:${adminPort}`);
   }

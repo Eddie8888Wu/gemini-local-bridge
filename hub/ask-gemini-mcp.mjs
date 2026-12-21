@@ -979,7 +979,7 @@ const TOOLS = [
         mode: {
           type: "string",
           enum: ["analysis_only", "hub_readonly", "hub_readwrite"],
-          description: "Scope boundary for Gemini Hub tools (default 'hub_readonly')."
+          description: "Scope boundary for Gemini LocalBridge tools (default 'hub_readonly')."
         },
         newChat: {
           type: "boolean",

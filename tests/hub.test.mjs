@@ -2064,7 +2064,7 @@ test("run-all daemon: skips duplicate startup when healthy hub is already listen
   const mockServer = http.createServer((req, res) => {
     if (req.url === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "gemini-local-master-hub" }));
+      res.end(JSON.stringify({ ok: true, service: "gemini-local-bridge" }));
       return;
     }
     res.writeHead(404);
@@ -2095,7 +2095,7 @@ test("run-all daemon: skips duplicate startup when healthy hub is already listen
       });
     });
     assert.equal(res.code, 0, `Expected duplicate daemon to exit 0, got ${res.code} (stderr: ${res.stderr})`);
-    assert.match(res.stdout, /\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \[hub-daemon\] Healthy gemini-local-master-hub is already listening/);
+    assert.match(res.stdout, /\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \[hub-daemon\] Healthy gemini-local-bridge is already listening/);
   } finally {
     mockServer.close();
     fs.rmSync(dir, { recursive: true, force: true });

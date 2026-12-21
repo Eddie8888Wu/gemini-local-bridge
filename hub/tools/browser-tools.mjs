@@ -205,7 +205,7 @@ export function registerBrowserTools(server, ctx) {
       const cfg = getConfig?.() || {};
       const msg = [reason, instructions, url].filter(Boolean).join(" — ");
       const notified = (!IS_STDIO_MODE && cfg.desktopNotifications !== false)
-        ? Boolean(notifyDesktop("Gemini Hub — Browser Action Needed", msg, { minIntervalMs: 1000 }))
+        ? Boolean(notifyDesktop("Gemini LocalBridge — Browser Action Needed", msg, { minIntervalMs: 1000 }))
         : false;
       if (waitSec > 0) {
         await new Promise((r) => setTimeout(r, waitSec * 1000));

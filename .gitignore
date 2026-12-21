@@ -43,3 +43,8 @@ hub/bin/
 # OS & editor files
 .DS_Store
 Thumbs.db
+
+# LocalBridge runtime
+bin/cloudflared
+bin/cloudflared.exe
+hub/logs/

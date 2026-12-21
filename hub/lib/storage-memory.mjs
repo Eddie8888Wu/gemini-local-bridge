@@ -164,7 +164,7 @@ export function notifyDesktop(title, message, { minIntervalMs = 5000 } = {}) {
   const now = Date.now();
   if (now - lastDesktopNotifyMs < minIntervalMs) return false;
   lastDesktopNotifyMs = now;
-  const safeTitle = String(title || "Gemini Hub").replace(/[\r\n]+/g, " ").slice(0, 80);
+  const safeTitle = String(title || "Gemini LocalBridge").replace(/[\r\n]+/g, " ").slice(0, 80);
   const safeMsg = String(message || "").replace(/[\r\n]+/g, " ").slice(0, 200);
   try {
     if (process.platform === "win32") {

@@ -205,7 +205,7 @@ function renderConsoleHtml(csrfToken, cspNonce = "") {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gemini Hub · Mission Control</title>
+<title>Gemini LocalBridge · Mission Control</title>
 <style>
   :root {
     --bg: #09090b;
@@ -628,7 +628,7 @@ function renderConsoleHtml(csrfToken, cspNonce = "") {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
       </div>
       <div style="min-width:0;">
-        <div class="brand-title">Gemini Hub</div>
+        <div class="brand-title">Gemini LocalBridge</div>
         <div class="brand-sub"><span class="mono" id="verBadge">v-</span><span>·</span><span id="osBadge">-</span></div>
       </div>
     </div>
