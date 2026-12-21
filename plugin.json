@@ -1,7 +1,7 @@
 {
   "name": "gemini-local-bridge",
   "displayName": "Gemini LocalBridge",
-  "version": "2.11.5",
+  "version": "0.2.0",
   "description": "Connect Gemini on the web to your local computer via MCP, safe by default: standard permission profile, only core+git tools, no directory exposed until you opt in. Fork of Gemini Local Master Hub (AGPL-3.0).",
   "logo": "assets/logo.svg",
   "homepage": "https://github.com/Eddie8888Wu/gemini-local-bridge",

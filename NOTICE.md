@@ -26,7 +26,8 @@ Secret Shield、OAuth 2.1 + PIN、本地管理控制台等）均来自上游项�
 
 ## 本 fork 的主要改动
 
-相对上游 v2.11.5，本 fork（Gemini LocalBridge）做了以下调整：
+本 fork 当前版本 **0.2.0（第 2 版）**。相对上游 v2.11.5，
+本 fork（Gemini LocalBridge）做了以下调整：
 
 1. **品牌**：项目名改为 Gemini LocalBridge，换用新 logo（`assets/logo.svg`），
    README 重写，用户可见文案（安装脚本标题、OAuth 授权页、OpenAPI 标题、
@@ -39,6 +40,15 @@ Secret Shield、OAuth 2.1 + PIN、本地管理控制台等）均来自上游项�
 3. **`/health` 接口收紧**：未鉴权请求只返回 `{"ok":true}`；详细状态需携带
    `Authorization: Bearer <bearerToken>`。内部调用方（ask-gemini-mcp、doctor）
    已改为自动携带本机配置中的 token。
+4. **一键安装与开机自启（0.2.0 第 2 版）**：`scripts/install.sh` /
+   `scripts/install.ps1`（Mac/Linux/Windows，含非交互 `--yes` / `-Yes`
+   供 agent 代装）、`scripts/autostart.sh` / `scripts/autostart.ps1`
+   （launchd / systemd / 任务计划程序）、`scripts/stop.sh` / `stop.ps1`；
+   默认零配置 Cloudflare 临时隧道，Tailscale 固定地址为可选升级。
+5. **agent 安装技能与使用文档**：仓库根目录 `SKILL.md`（用户一句话、
+   agent 自主装好）与 `USAGE.md`（临时/固定两种方法分步教程）。
+6. **版本号**：`hub/package.json` 版本改为本 fork 自己的 `0.2.0`
+   （上游基线仍为 v2.11.5，见上）。
 
 为保持兼容，以下内容**故意未改**：配置键名、工具名与协议字段、环境变量名
 （`GEMINI_HUB_*`）、本地数据目录名（`.gemini-local-master-hub`）、

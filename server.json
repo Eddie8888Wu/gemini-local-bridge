@@ -3,7 +3,7 @@
   "name": "io.github.441777523/gemini-local-master-hub",
   "title": "Gemini LocalBridge",
   "description": "Connect Gemini on the web to your local computer via MCP, safe by default. Fork of Gemini Local Master Hub (AGPL-3.0).",
-  "version": "2.11.5",
+  "version": "0.2.0",
   "websiteUrl": "https://github.com/Eddie8888Wu/gemini-local-bridge",
   "repository": {
     "url": "https://github.com/441777523/gemini-local-master-hub",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "gemini-local-master-hub",
-      "version": "2.11.5",
+      "version": "0.2.0",
       "runtimeHint": "npx",
       "packageArguments": [
         {

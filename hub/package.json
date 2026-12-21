@@ -1,6 +1,6 @@
 {
   "name": "gemini-local-bridge",
-  "version": "2.11.5",
+  "version": "0.2.0",
   "mcpName": "io.github.441777523/gemini-local-master-hub",
   "license": "AGPL-3.0-only",
   "type": "module",

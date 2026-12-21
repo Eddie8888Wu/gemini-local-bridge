@@ -48,3 +48,5 @@ Thumbs.db
 bin/cloudflared
 bin/cloudflared.exe
 hub/logs/
+hub/start-localbridge.cmd
+hub/start-localbridge.vbs

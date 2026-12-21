@@ -24,24 +24,39 @@ description: Install and set up Gemini LocalBridge so Gemini web (Neon) can read
 ## 安装流程（agent 自主执行）
 
 前置：Node.js 20+（`node -v` 检查；没有就告诉用户到 https://nodejs.org
-装 LTS 版，装完你再继续）。macOS / Linux 用本流程；Windows 用
-`scripts/setup.ps1`（一键版在路上），流程同理。
+装 LTS 版，装完你再继续）。macOS / Linux 与 Windows 流程同理，
+命令分开写在下面。
 
 1. **拉取仓库**（已有则 `git pull` 更新）：
 
    ```bash
+   # macOS / Linux
    git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git ~/gemini-local-bridge
    cd ~/gemini-local-bridge
+   ```
+
+   ```powershell
+   # Windows (PowerShell)
+   git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git $env:USERPROFILE\gemini-local-bridge
+   cd $env:USERPROFILE\gemini-local-bridge
    ```
 
 2. **非交互一键安装**（一条命令全包：下载隧道工具、装依赖、安全默认
    配置、建示例目录并授权、装开机自启、等服务起来）：
 
    ```bash
+   # macOS / Linux
    bash scripts/install.sh --yes
    ```
 
-   - 用户已明确指定要开放的目录时：`LOCALBRIDGE_DIR=/path/to/dir bash scripts/install.sh --yes`
+   ```powershell
+   # Windows
+   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Yes
+   ```
+
+   - 用户已明确指定要开放的目录时：Mac/Linux 用
+     `LOCALBRIDGE_DIR=/path/to/dir bash scripts/install.sh --yes`；
+     Windows 用 `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Yes -Dir C:\path\to\dir`
    - 默认走 Cloudflare 临时隧道，零额外软件、零注册，立刻能用。
      不要默认要求用户装 Tailscale（见下方可选升级）。
    - 脚本结束会打印关联地址文件路径和完整关联步骤。
@@ -49,8 +64,15 @@ description: Install and set up Gemini LocalBridge so Gemini web (Neon) can read
 3. **验证服务活着**：
 
    ```bash
+   # macOS / Linux
    bash scripts/autostart.sh status
    curl -s http://127.0.0.1:28790/health   # 应返回 {"ok":true}
+   ```
+
+   ```powershell
+   # Windows
+   powershell -ExecutionPolicy Bypass -File scripts\autostart.ps1 status
+   Invoke-RestMethod http://127.0.0.1:28790/health   # 应返回 ok=True
    ```
 
    地址文件 `hub/current-public-url.txt` 应已生成且非空；没生成就等
@@ -69,6 +91,7 @@ description: Install and set up Gemini LocalBridge so Gemini web (Neon) can read
 5. **验证连通**：让用户在 Gemini 新对话里选 Neon 模型，发一句：
 
    > 用 Gemini LocalBridge 读取 ~/localbridge-test/hello.txt，并把内容告诉我
+   > （Windows 路径为 %USERPROFILE%\localbridge-test\hello.txt）
 
    能读出内容即安装成功。告诉用户：以后开机服务自动运行，打开 Gemini
    直接说「读一下我电脑上某某文件」即可，不用每次提 LocalBridge，
@@ -86,7 +109,8 @@ description: Install and set up Gemini LocalBridge so Gemini web (Neon) can read
    `https://login.tailscale.com/f/funnel?...` 链接，把链接给用户点
    「启用」即可（只需一次）。Mac 上注意：Tailscale.app 里是图形界面，
    命令行在 `/usr/local/bin/tailscale`。
-3. 启用后运行 `bash scripts/autostart.sh install --tailscale`，
+3. 启用后运行 `bash scripts/autostart.sh install --tailscale`
+   （Windows：`powershell -ExecutionPolicy Bypass -File scripts\autostart.ps1 install -Tailscale`），
    地址变成永久不变的 `*.ts.net`，用户在 Gemini 里重新关联一次，
    以后永不变动。
 
@@ -98,6 +122,8 @@ description: Install and set up Gemini LocalBridge so Gemini web (Neon) can read
   Tailscale 固定地址升级。
 - **服务没起来**：`bash scripts/autostart.sh status` 看状态，
   日志在 `hub/logs/`；重跑 `bash scripts/autostart.sh install --quick`
-  （脚本对 launchctl 偶发报错已自动重试）。
+  （脚本对 launchctl 偶发报错已自动重试）。Windows 对应
+  `autostart.ps1 status` / `autostart.ps1 install`。
 - **停用**：`bash scripts/stop.sh` 停服务；
   `bash scripts/autostart.sh uninstall` 卸载自启。
+  Windows 对应 `scripts\stop.ps1` 与 `autostart.ps1 uninstall`。

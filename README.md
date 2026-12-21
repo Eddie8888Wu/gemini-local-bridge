@@ -14,6 +14,11 @@ Gemini LocalBridge 在你的电脑上运行一个本地 MCP 服务，经你自�
 > 的 fork（二创），基于其 v2.11.5。感谢原作者 441777523 及贡献者。
 > 核心引擎、工具实现与安全机制来自上游；本 fork 的改动见 [NOTICE.md](NOTICE.md)。
 
+**当前版本 0.2.0（第 2 版）**：一键安装 + 开机自启 + agent 代装，
+Mac / Windows 双版。完整分步教程见 **[USAGE.md](USAGE.md)**：
+方法一临时地址零配置（不用装额外软件），方法二固定地址
+（装 Tailscale 一次设置永久不变），照着走即可。
+
 ## 最简单装法（推荐）
 
 **让你的 agent 装**：把这句话发给你的 AI agent（Muse、Codex 等
@@ -23,10 +28,18 @@ Gemini LocalBridge 在你的电脑上运行一个本地 MCP 服务，经你自�
 > 帮我安装 Gemini LocalBridge：https://github.com/Eddie8888Wu/gemini-local-bridge
 > 按仓库根目录 SKILL.md 的流程装，装好把关联地址和步骤发我。
 
-**自己一条命令装**（macOS / Linux，需 Node.js 20+）：
+**自己一条命令装**（需 Node.js 20+）：
+
+macOS / Linux：
 
 ```bash
 git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git ~/gemini-local-bridge && cd ~/gemini-local-bridge && bash scripts/install.sh --yes
+```
+
+Windows（PowerShell）：
+
+```powershell
+git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git $env:USERPROFILE\gemini-local-bridge; cd $env:USERPROFILE\gemini-local-bridge; powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Yes
 ```
 
 非交互全自动：下载隧道工具、装依赖、安全默认配置、建示例目录
@@ -36,8 +49,10 @@ git clone https://github.com/Eddie8888Wu/gemini-local-bridge.git ~/gemini-local-
 不用开终端。
 
 **下载包装**：到仓库 [Releases](https://github.com/Eddie8888Wu/gemini-local-bridge/releases)
-下载最新版压缩包，解压后在目录里运行 `bash scripts/install.sh --yes`
-（或不带 `--yes` 交互式选目录）。
+下载最新版压缩包，解压后在目录里运行
+`bash scripts/install.sh --yes`（Mac/Linux）或
+`powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Yes`（Windows），
+不带 `--yes` / `-Yes` 则交互式选目录。
 
 装好后唯一要你亲手做的一步：在 Gemini 网页端
 「更多」→「自定义」→「关联应用」→「＋自定义」，粘贴
@@ -71,7 +86,7 @@ OAuth 2.1 + 一次性 PIN、本地管理控制台、改码检查点回滚等。
 - **平台**：Windows / macOS / Linux，Node.js 20+。桌面控制在 macOS 上能力有限，
   以文件与 Git 工作流为主。
 
-## 一键安装（macOS / Linux）
+## 一键安装（macOS / Linux / Windows）
 
 前置只有 Node.js 20+（没有的话脚本会告诉你怎么装）。
 
@@ -87,7 +102,8 @@ core+git、默认不暴露任何目录）、询问你要开放的目录（可回
 之后在控制台选），最后打印启动与关联步骤。加 `--yes` 则全自动：
 跳过询问、建示例目录 `~/localbridge-test` 并授权、装开机自启、
 等服务起来后打印关联地址文件路径（见上「最简单装法」）。
-Windows 仍用 `scripts/setup.ps1` 手动流程。
+Windows 对应 `scripts\install.ps1`（`-Yes` 非交互），
+逻辑与 Mac 版对齐，示例目录为 `%USERPROFILE%\localbridge-test`。
 
 然后：
 
@@ -104,11 +120,22 @@ Windows 仍用 `scripts/setup.ps1` 手动流程。
 
 ## 开机自启：以后不用开终端
 
+macOS / Linux：
+
 ```bash
 bash scripts/autostart.sh install     # macOS launchd / Linux systemd user
 bash scripts/autostart.sh status      # 看自启与服务状态
 bash scripts/stop.sh                  # 停服务（自启保留，下次开机还会起）
 bash scripts/autostart.sh uninstall   # 卸载自启并停服务
+```
+
+Windows（任务计划程序，登录触发）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\autostart.ps1 install
+powershell -ExecutionPolicy Bypass -File scripts\autostart.ps1 status
+powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
+powershell -ExecutionPolicy Bypass -File scripts\autostart.ps1 uninstall
 ```
 
 装好后服务在后台自动运行，**每次使用只需开机后打开 Gemini**，
@@ -125,7 +152,9 @@ Funnel 已启用时才自动用固定地址，也可显式指定
 （免费）并登录，运行 `tailscale funnel 28790`，若提示 Funnel
 未启用，它会打印一条 `login.tailscale.com/f/funnel` 链接，
 打开点「启用」（只需一次），然后
-`bash scripts/autostart.sh install --tailscale`，即可拿到永久
+`bash scripts/autostart.sh install --tailscale`
+（Windows：`powershell -ExecutionPolicy Bypass -File scripts\autostart.ps1 install -Tailscale`），
+即可拿到永久
 不变的 `*.ts.net` HTTPS 地址，Gemini 里重新关联一次，
 以后永不变动。不升级也完全能用。
 
