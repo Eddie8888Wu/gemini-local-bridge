@@ -198,13 +198,15 @@ export function checkHubHealth(hubUrl = HUB_URL) {
       const isHttps = u.protocol === "https:";
       const mod = isHttps ? https : http;
       const port = u.port ? Number(u.port) : isHttps ? 443 : 80;
+      const bearer = readHubConfigSafe()?.bearerToken;
       const req = mod.request(
         {
           hostname: u.hostname,
           port,
           path: "/health",
           method: "GET",
-          timeout: 3500
+          timeout: 3500,
+          headers: bearer ? { Authorization: `Bearer ${bearer}` } : {}
         },
         (res) => {
           const chunks = [];
@@ -467,11 +469,11 @@ function buildGeminiPrompt({ taskId, task, mode, workspace, receiptFile, detailF
     mode === "analysis_only"
       ? "只读分析模式：严禁修改任何业务源码或执行破坏性命令，最后只写回执文件。"
       : mode === "hub_readonly"
-        ? "Hub 只读模式：可调用你的 Gemini Local Master Hub 只读工具（读文件/搜代码/查状态），严禁修改业务源码，最后只写回执文件。"
-        : "Hub 读写模式：可调用你的 Gemini Local Master Hub 读写与终端工具完成任务并自测验证，最后写回执文件。";
+        ? "Hub 只读模式：可调用你的 Gemini LocalBridge 只读工具（读文件/搜代码/查状态），严禁修改业务源码，最后只写回执文件。"
+        : "Hub 读写模式：可调用你的 Gemini LocalBridge 读写与终端工具完成任务并自测验证，最后写回执文件。";
 
   const receiptRule =
-    `【必须执行的回执协议】完成后务必调用 Gemini Local Master Hub 的 write_file 工具（参数：filePath="${receiptFile}", content=..., append=false），写入精简中文结论（≤300字总结 + 文件清单 + 验证结果）；若完整报告很长，先用 write_file(append=false) 写入 "${detailFile}" 并在回执附路径。写完回执后回复「已完成 ${taskId}」。`;
+    `【必须执行的回执协议】完成后务必调用 Gemini LocalBridge 的 write_file 工具（参数：filePath="${receiptFile}", content=..., append=false），写入精简中文结论（≤300字总结 + 文件清单 + 验证结果）；若完整报告很长，先用 write_file(append=false) 写入 "${detailFile}" 并在回执附路径。写完回执后回复「已完成 ${taskId}」。`;
 
   // Offload long or multi-line prompts to a local .prompt.md file to prevent WebView2 UIA truncation
   if (task.length > PROMPT_FILE_THRESHOLD || /\r?\n/.test(task)) {
@@ -488,7 +490,7 @@ function buildGeminiPrompt({ taskId, task, mode, workspace, receiptFile, detailF
       .filter((x) => x !== null)
       .join("\n");
     fs.writeFileSync(promptFile, fullSpec, "utf8");
-    return `[Antigravity 委派任务 ${taskId}] 请立即调用 Gemini Local Master Hub 的 read_file 读取完整任务书：${promptFile}，严格按其中边界执行。${receiptRule}`;
+    return `[Antigravity 委派任务 ${taskId}] 请立即调用 Gemini LocalBridge 的 read_file 读取完整任务书：${promptFile}，严格按其中边界执行。${receiptRule}`;
   }
 
   const parts = [`[Antigravity 委派任务 ${taskId}]`, `边界: ${modeRule}`];
@@ -764,7 +766,7 @@ async function handleAskGemini(args, rpcRequestId = null) {
             if ((shouldNudgeAfterGen || shouldNudgeFastFinish) && !nudged) {
               nudged = true;
               idleAfterGenCount = 0;
-              const nudgePrompt = `提醒：任务 ${taskId} 尚未检测到回执文件。请立即调用 Gemini Local Master Hub 的 write_file 工具（filePath="${receiptFile}", content=最终简明结论, append=false）写入回执。`;
+              const nudgePrompt = `提醒：任务 ${taskId} 尚未检测到回执文件。请立即调用 Gemini LocalBridge 的 write_file 工具（filePath="${receiptFile}", content=最终简明结论, append=false）写入回执。`;
               await injectPromptToGemini(win, nudgePrompt, { newChat: false, maxWaitIdleSec: 15, isCancelled }).catch(() => null);
             }
           }

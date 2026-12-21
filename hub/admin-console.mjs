@@ -171,7 +171,7 @@ function pickNativeFolder() {
         "Add-Type -AssemblyName System.Windows.Forms;",
         "$owner = New-Object System.Windows.Forms.Form; $owner.TopMost = $true; $owner.StartPosition = 'CenterScreen';",
         "$d = New-Object System.Windows.Forms.FolderBrowserDialog;",
-        "$d.Description = 'Select workspace folder for Gemini Local Master Hub';",
+        "$d.Description = 'Select workspace folder for Gemini LocalBridge';",
         "$d.ShowNewFolderButton = $true;",
         "try { if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.SelectedPath) } } finally { $owner.Dispose(); $d.Dispose() }"
       ].join(" ");
@@ -183,7 +183,7 @@ function pickNativeFolder() {
       return;
     }
     if (plat === "darwin") {
-      execFile("osascript", ["-e", 'POSIX path of (choose folder with prompt "Select workspace folder for Gemini Local Master Hub")'], { timeout: 120000 }, (err, stdout) => {
+      execFile("osascript", ["-e", 'POSIX path of (choose folder with prompt "Select workspace folder for Gemini LocalBridge")'], { timeout: 120000 }, (err, stdout) => {
         if (err) return done({ cancelled: true });
         const raw = String(stdout || "").trim();
         const picked = raw.length > 1 ? raw.replace(/\/+$/, "") : raw;

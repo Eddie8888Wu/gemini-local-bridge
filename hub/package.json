@@ -1,11 +1,12 @@
 {
-  "name": "gemini-local-master-hub",
+  "name": "gemini-local-bridge",
   "version": "2.11.5",
   "mcpName": "io.github.441777523/gemini-local-master-hub",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Turn Gemini Web, Desktop & Mobile into your full local PC dev & automation agent (53 tools, Windows/macOS/Linux) — also works with Meta Muse, Today, Manus Cue, Claude, ChatGPT & OpenAPI clients: auto-rollback edits, run_pipeline, persistent UTF-8 terminal, ~9ms Win32 desktop worker, Chrome DevTools & Mission Control Studio UI.",
+  "description": "Gemini LocalBridge: connect Gemini on the web to your local computer via MCP, with safe-by-default permissions (standard profile, no directory exposed until you opt in). Fork of gemini-local-master-hub (AGPL-3.0).",
   "bin": {
+    "gemini-local-bridge": "./run-all.mjs",
     "gemini-local-master-hub": "./run-all.mjs",
     "gemini-local-master-hub-server": "./server.mjs",
     "ask-gemini-mcp": "./ask-gemini-mcp.mjs"
@@ -65,14 +66,14 @@
     "tailscale-funnel",
     "cloudflare-tunnel"
   ],
-  "homepage": "https://github.com/441777523/gemini-local-master-hub",
+  "homepage": "https://github.com/Eddie8888Wu/gemini-local-bridge",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/441777523/gemini-local-master-hub.git",
+    "url": "git+https://github.com/Eddie8888Wu/gemini-local-bridge.git",
     "directory": "hub"
   },
   "bugs": {
-    "url": "https://github.com/441777523/gemini-local-master-hub/issues"
+    "url": "https://github.com/Eddie8888Wu/gemini-local-bridge/issues"
   },
   "engines": {
     "node": ">=20.0.0"

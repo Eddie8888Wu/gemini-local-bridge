@@ -635,7 +635,7 @@ export function createSharedMemorySync({
     const doc = [
       "# MEMORY Handoff (Auto Rolling Log)",
       "",
-      `> Auto-recorded by Gemini Local Master Hub for cross-client handoff (latest ${maxHandoffEntries} entries).`,
+      `> Auto-recorded by Gemini LocalBridge for cross-client handoff (latest ${maxHandoffEntries} entries).`,
       "",
       ...existing,
       ""

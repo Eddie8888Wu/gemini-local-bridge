@@ -124,7 +124,7 @@ function renderApprovalHtml({ clientName, clientId, redirectHost, scope, state, 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Authorize Connection — Gemini Local Master Hub</title>
+<title>Authorize Connection — Gemini LocalBridge</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b1020; color: #e5e7eb; display: grid; place-items: center; min-height: 100vh; padding: 20px; }
@@ -153,7 +153,7 @@ function renderApprovalHtml({ clientName, clientId, redirectHost, scope, state, 
   <div class="card">
     <div class="badge">OAuth 2.1 · Local Owner Gate</div>
     <h1>Approve MCP Connection</h1>
-    <p class="sub">An external AI client is requesting access to your local <strong>Gemini Local Master Hub</strong>. Enter the one-time approval PIN displayed in your local terminal or Admin Console.</p>
+    <p class="sub">An external AI client is requesting access to your local <strong>Gemini LocalBridge</strong>. Enter the one-time approval PIN displayed in your local terminal or Admin Console.</p>
     ${lockBanner}
     <div class="meta">
       <div><span class="k">Client</span><span class="v">${escapeHtml(clientName || clientId)}</span></div>
@@ -441,7 +441,7 @@ export function createOAuth2Manager({ dataDir, getConfig, onAudit = () => {} } =
         authorization_servers: [origin],
         bearer_methods_supported: ["header"],
         scopes_supported: ["mcp:tools"],
-        resource_name: "Gemini Local Master Hub"
+        resource_name: "Gemini LocalBridge"
       });
       return true;
     }

@@ -5,7 +5,7 @@ param(
   [string]$TunnelMode = "",
   [ValidateSet("legacy", "oauth2", "dual")]
   [string]$AuthMode = "legacy",
-  [string[]]$AllowedRoots = @($env:USERPROFILE),
+  [string[]]$AllowedRoots = @(),
   [string]$AgyStandardModel = "",
   [string]$AgyHeavyModel = "",
   [string[]]$EnableAgents = @(),
@@ -34,9 +34,7 @@ if ($nodeMajor -lt 20) {
 }
 
 $AllowedRoots = @($AllowedRoots | Where-Object { $_ -and $_.Trim().Length -gt 0 })
-if ($AllowedRoots.Count -eq 0) {
-  $AllowedRoots = @($env:USERPROFILE)
-}
+# Safe by default: empty AllowedRoots exposes no directory until the user opts in.
 
 # Known local CLI agents Gemini can dispatch work to (users choose which ones to enable)
 $KnownAgents = [ordered]@{
@@ -112,12 +110,15 @@ if (-not (Test-Path $ConfigPath)) {
     authMode = $AuthMode
     secretShield = $true
     sensitivePathGuard = $true
+    securityProfile = "standard"
+    enabledToolGroups = @("core", "git")
     readOnlyMode = $false
-    disableShell = $false
+    disableShell = $true
     allowAllPaths = [bool]$AllowAllPaths
     allowedRoots = $AllowedRoots
-    defaultWorkspaceDir = $AllowedRoots[0]
-    defaultCwd = $AllowedRoots[0]
+    defaultWorkspaceDir = $(if ($AllowedRoots.Count -gt 0) { $AllowedRoots[0] } else { "" })
+    defaultCwd = $(if ($AllowedRoots.Count -gt 0) { $AllowedRoots[0] } else { "" })
+    preventSleep = $false
     tunnelMode = $TunnelMode
     publicDomain = $PublicDomain
     tunnelName = $TunnelName
@@ -144,7 +145,7 @@ if (-not (Test-Path $ConfigPath)) {
     memoryFilePath = ""
     geminiApiKey = ""
     visionGeminiApiKey = ""
-    disableUpdateCheck = $false
+    disableUpdateCheck = $true
     maxOutputChars = 32000
   }
   $json = $cfg | ConvertTo-Json -Depth 4

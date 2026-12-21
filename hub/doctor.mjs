@@ -21,9 +21,9 @@ function checkBinary(candidates = []) {
   return null;
 }
 
-async function probeJson(url, timeoutMs = 1200) {
+async function probeJson(url, timeoutMs = 1200, headers = undefined) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers });
     if (!res.ok) return { ok: false, status: res.status };
     return { ok: true, data: await res.json() };
   } catch (err) {
@@ -72,9 +72,9 @@ export async function runDoctor({ dataDir = process.cwd(), rootDir = dataDir } =
   const adminPort = cfg.adminPort || (port + 1);
 
   // 3. Hub /health & Admin Console
-  const health = await probeJson(`http://127.0.0.1:${port}/health`);
+  const health = await probeJson(`http://127.0.0.1:${port}/health`, 1200, cfg.bearerToken ? { Authorization: `Bearer ${cfg.bearerToken}` } : undefined);
   if (health.ok && health.data?.ok) {
-    add("hub_health", "OK", `listening on :${port} (v${health.data.version}, platform=${health.data.platform})`);
+    add("hub_health", "OK", `listening on :${port}${health.data.version ? ` (v${health.data.version}, platform=${health.data.platform})` : ""}`);
   } else {
     add("hub_health", "WARN", `not reachable on http://127.0.0.1:${port}/health (${health.error || "offline"})`);
   }
@@ -149,7 +149,7 @@ export function buildAgentRuleContent({ mention = "GeminiHub", lang = "zh", agen
   const isZh = String(lang || "zh").toLowerCase().startsWith("zh");
   const body = isZh
     ? [
-        `## Gemini Local Master Hub 使用规范（\`@${app}\`）`,
+        `## Gemini LocalBridge 使用规范（\`@${app}\`）`,
         "",
         `- **按需激活**：在 Gemini Web/Desktop 中通过 \`@${app}\` 挂载本地工具。`,
         "- **批量优先**：读多文件用 `batch_read`、多检索用 `batch_search`、多改码用 `batch_edit(rollbackOnFail=true)`。",
@@ -157,7 +157,7 @@ export function buildAgentRuleContent({ mention = "GeminiHub", lang = "zh", agen
         "- **故障恢复**：若远程改码验证失败或需要回退，调用 `fs_manage(action='list_checkpoints' | 'restore_checkpoint')`。"
       ].join("\n")
     : [
-        `## Gemini Local Master Hub Delegation Rule (\`@${app}\`)`,
+        `## Gemini LocalBridge Delegation Rule (\`@${app}\`)`,
         "",
         `- **Activation**: Reference \`@${app}\` in Gemini Web/Desktop to enable local MCP tools.`,
         "- **Batch First**: Prefer `batch_read`, `batch_search`, and `batch_edit(rollbackOnFail=true)` to save context and verify edits.",
@@ -169,7 +169,7 @@ export function buildAgentRuleContent({ mention = "GeminiHub", lang = "zh", agen
     return `---\ntrigger: always_on\n---\n\n${body}\n`;
   }
   if (agent === "cursor") {
-    return `---\ndescription: Gemini Local Master Hub usage & safety rules\nalwaysApply: true\n---\n\n${body}\n`;
+    return `---\ndescription: Gemini LocalBridge usage & safety rules\nalwaysApply: true\n---\n\n${body}\n`;
   }
   return `${RULE_START}\n${body}\n${RULE_END}\n`;
 }

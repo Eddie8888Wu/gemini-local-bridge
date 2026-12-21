@@ -11,7 +11,7 @@ Security fixes are released on the latest `2.x` minor version:
 
 ## Built-In Security Boundaries
 
-Gemini Local Master Hub is designed strictly for **personal single-machine use** with defense-in-depth defaults:
+Gemini LocalBridge is designed strictly for **personal single-machine use** with defense-in-depth defaults:
 - **Path isolation**: `allowAllPaths: false` by default, restricted to `allowedRoots` with `fs.realpathSync.native` symlink/junction/8.3 short-path checks, Windows `\\?\` / `\\.\` & NTFS `::$DATA` guards, and a hard **Sensitive Path Guard** (blocking `.ssh`, `.aws`, `.gnupg`, AI CLI credential stores, browser credential DBs, and hub secret files).
 - **Binary HTTP Auth & 3-Tier Profiles**: High-entropy `SecretPath` (timing-safe comparison, global + per-IP 403 rate limiting, 1-click lock rotation) or strict **OAuth 2.1 + PKCE S256 + One-Time Local PIN** (hash-only disk storage `0600`), plus `power`/`standard`/`readonly` profiles and emergency `pauseWrites` (`423 Locked`).
 - **Secret Shield**: Automatic redaction of keys, tokens, JWTs, PEM private keys, and `.env` secrets in MCP tool outputs and JSONL audit logs.

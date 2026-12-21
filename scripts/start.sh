@@ -20,7 +20,7 @@ if [ $# -gt 0 ]; then
 fi
 
 echo "============================================================"
-echo " Gemini Local Master Hub — Cross-Platform Launcher"
+echo " Gemini LocalBridge — Cross-Platform Launcher"
 echo "============================================================"
 echo "  [1] Tailscale Funnel (Recommended: free permanent *.ts.net HTTPS, no domain needed)"
 echo "  [2] Cloudflare Quick Tunnel (Instant temporary trycloudflare.com URL)"
@@ -40,5 +40,5 @@ case "${choice}" in
   *) MODE="--tailscale" ;;
 esac
 
-echo "[launch] Starting Gemini Local Master Hub (${MODE} --open-ui)..."
+echo "[launch] Starting Gemini LocalBridge (${MODE} --open-ui)..."
 exec node "${HUB_DIR}/run-all.mjs" "${MODE}" --open-ui

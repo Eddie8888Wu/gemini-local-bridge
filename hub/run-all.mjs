@@ -91,12 +91,16 @@ if (!fs.existsSync(CONFIG_FILE)) {
     authMode: "legacy",
     secretShield: true,
     sensitivePathGuard: true,
+    securityProfile: "standard",
+    enabledToolGroups: ["core", "git"],
     readOnlyMode: false,
-    disableShell: false,
+    disableShell: true,
     allowAllPaths: false,
-    allowedRoots: [USER_HOME || process.cwd()],
-    defaultWorkspaceDir: USER_HOME || process.cwd(),
-    defaultCwd: USER_HOME || process.cwd(),
+    // Safe by default: no directory is exposed until the user sets allowedRoots.
+    allowedRoots: [],
+    defaultWorkspaceDir: "",
+    defaultCwd: "",
+    preventSleep: false,
     tunnelMode: "",
     publicDomain: "",
     tunnelName: "gemini-hub",
@@ -111,7 +115,7 @@ if (!fs.existsSync(CONFIG_FILE)) {
     chromeDevtoolsBrowserUrl: "auto",
     cocosCreatorPath: "",
     safeCleanupScript: "",
-    disableUpdateCheck: false,
+    disableUpdateCheck: true,
     maxOutputChars: 32000
   };
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(defaultCfg, null, 2), { encoding: "utf8", mode: 0o600 });

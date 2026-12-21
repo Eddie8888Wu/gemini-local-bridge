@@ -7,7 +7,7 @@ HUB_DIR="${ROOT_DIR}/hub"
 DATA_DIR="${GEMINI_HUB_DATA_DIR:-${HUB_DIR}}"
 CONFIG_PATH="${DATA_DIR}/config.json"
 
-echo "=== Gemini Local Master Hub — macOS / Linux Setup ==="
+echo "=== Gemini LocalBridge — macOS / Linux Setup ==="
 
 if ! command -v node >/dev/null 2>&1; then
   echo "[ERROR] Node.js 20+ not found. Please install Node.js 20+ first."
@@ -26,8 +26,7 @@ echo "[1/3] Installing npm dependencies..."
 if [ ! -f "${CONFIG_PATH}" ]; then
   mkdir -p "${DATA_DIR}"
   CONFIG_PATH="${CONFIG_PATH}" node -e '
-    const fs = require("fs"), os = require("os"), crypto = require("crypto");
-    const home = process.env.HOME || os.homedir() || process.cwd();
+    const fs = require("fs"), crypto = require("crypto");
     const cfg = {
       host: "127.0.0.1",
       port: 28790,
@@ -38,15 +37,20 @@ if [ ! -f "${CONFIG_PATH}" ]; then
       authMode: "legacy",
       secretShield: true,
       sensitivePathGuard: true,
+      securityProfile: "standard",
+      enabledToolGroups: ["core", "git"],
       readOnlyMode: false,
-      disableShell: false,
+      disableShell: true,
       allowAllPaths: false,
-      allowedRoots: [home],
-      defaultWorkspaceDir: home,
-      defaultCwd: home,
+      // Safe by default: no directory is exposed until the user sets allowedRoots.
+      allowedRoots: [],
+      defaultWorkspaceDir: "",
+      defaultCwd: "",
+      preventSleep: false,
       tunnelMode: "",
       agents: {},
       chromeDevtoolsBrowserUrl: "auto",
+      disableUpdateCheck: true,
       maxOutputChars: 32000
     };
     fs.writeFileSync(process.env.CONFIG_PATH, JSON.stringify(cfg, null, 2) + "\n", { mode: 0o600 });
@@ -102,4 +106,4 @@ echo "  bash scripts/start.sh                # Interactive tunnel picker + Admin
 echo "  node hub/run-all.mjs --tailscale --open-ui"
 echo "  node hub/server.mjs --stdio          # Standard stdio MCP for Claude/Cursor/VS Code"
 echo ""
-echo "Tip: Enable/disable local agents & security policies visually in Admin Console (http://127.0.0.1:28791)."
+echo "Tip: Set allowedRoots in hub/config.json (or Admin Console http://127.0.0.1:28791) before connecting Gemini; no directory is exposed by default."

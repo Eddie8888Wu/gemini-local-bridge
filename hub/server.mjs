@@ -451,12 +451,16 @@ function loadOrCreateConfig() {
     authMode: "legacy",
     secretShield: true,
     sensitivePathGuard: true,
+    securityProfile: "standard",
+    enabledToolGroups: ["core", "git"],
     readOnlyMode: false,
-    disableShell: false,
+    disableShell: true,
     allowAllPaths: false,
-    allowedRoots: [USER_HOME || process.cwd()],
-    defaultWorkspaceDir: USER_HOME || process.cwd(),
-    defaultCwd: USER_HOME || process.cwd(),
+    // Safe by default: no directory is exposed until the user sets allowedRoots.
+    allowedRoots: [],
+    defaultWorkspaceDir: "",
+    defaultCwd: "",
+    preventSleep: false,
     tunnelMode: "",
     publicDomain: "",
     tunnelName: "gemini-hub",
@@ -471,7 +475,7 @@ function loadOrCreateConfig() {
     chromeDevtoolsBrowserUrl: "auto",
     cocosCreatorPath: "",
     safeCleanupScript: "",
-    disableUpdateCheck: false,
+    disableUpdateCheck: true,
     maxOutputChars: 32000
   };
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2), { encoding: "utf8", mode: 0o600 });
@@ -4350,7 +4354,7 @@ function createMcpServer(requestContext = {}) {
         };
         const res = await projectBootstrapSafe(resolved, { memoryPath, sidecarPath, maxChars, resolvePathSafe, isSensitivePath: isSensitiveDeep });
         if (updateState.updateAvailable) {
-          res.updateNotice = `New Gemini Local Master Hub v${updateState.latest} is available (current v${HUB_VERSION}). Update via 'git pull' or ${updateState.releaseUrl}`;
+          res.updateNotice = `New Gemini LocalBridge v${updateState.latest} is available (current v${HUB_VERSION}). Update via 'git pull' or ${updateState.releaseUrl}`;
         }
         return { content: [{ type: "text", text: JSON.stringify(res, null, 2) }] };
       } catch (err) {
@@ -4867,10 +4871,18 @@ const httpServer = http.createServer(async (req, res) => {
 
   if (url.pathname === "/health" && req.method === "GET") {
     const mcpPort = config.port || 28790;
+    // Unauthenticated callers (including via public tunnels) only learn that
+    // the service is up. Detailed status requires the bearer token.
+    const healthAuth = String(req.headers.authorization || "");
+    const healthAuthed = Boolean(config.bearerToken) && timingSafeEqualStr(healthAuth, `Bearer ${config.bearerToken}`);
     res.writeHead(200, { "Content-Type": "application/json" });
+    if (!healthAuthed) {
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
     res.end(JSON.stringify({
       ok: true,
-      service: "gemini-local-master-hub",
+      service: "gemini-local-bridge",
       version: HUB_VERSION,
       platform: process.platform,
       authMode,

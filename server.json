@@ -1,10 +1,10 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.441777523/gemini-local-master-hub",
-  "title": "Gemini Local Master Hub",
-  "description": "Universal MCP & OpenAPI hub (53 tools) for Gemini, Muse, Today, Cue, Claude, ChatGPT & local PCs.",
+  "title": "Gemini LocalBridge",
+  "description": "Connect Gemini on the web to your local computer via MCP, safe by default. Fork of Gemini Local Master Hub (AGPL-3.0).",
   "version": "2.11.5",
-  "websiteUrl": "https://github.com/441777523/gemini-local-master-hub",
+  "websiteUrl": "https://github.com/Eddie8888Wu/gemini-local-bridge",
   "repository": {
     "url": "https://github.com/441777523/gemini-local-master-hub",
     "source": "github",

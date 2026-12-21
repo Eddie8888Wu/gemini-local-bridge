@@ -321,7 +321,7 @@ export function buildOpenApiSpec({
   tools = [],
   serverUrl = "http://127.0.0.1:28790/mcp/rest",
   version = "2.11.5",
-  title = "Gemini Local Master Hub (OpenAPI Bridge)",
+  title = "Gemini LocalBridge (OpenAPI Bridge)",
   maxOps = 30,
   authMode = "legacy",
   requireBearerHeader = false
@@ -381,7 +381,7 @@ export function buildOpenApiSpec({
     info: {
       title,
       version,
-      description: "Auto-generated OpenAPI 3.1 facade over Gemini Local Master Hub MCP tools. Respects active Tool Groups, Security Policy, Resource Locks, Secret Shield, and Audit Logging."
+      description: "Auto-generated OpenAPI 3.1 facade over Gemini LocalBridge MCP tools. Respects active Tool Groups, Security Policy, Resource Locks, Secret Shield, and Audit Logging."
     },
     servers: [{ url: serverUrl }],
     paths,
